@@ -242,6 +242,19 @@ class TestTipCalculatorUI(unittest.TestCase):
         app._add_custom_entry()
         self.assertEqual(app.custom_listbox.get(0), "30H: -10 h × 1 pers.")
 
+    def test_open_web_view_starts_and_closes_cleanly(self) -> None:
+        app = TipCalculatorApp(self.root, storage=TipStorage(self.storage_path))
+        try:
+            url = app.open_web_view(open_browser=False, show_info=False)
+            self.assertTrue(url.startswith("http://127.0.0.1:"))
+            self.assertIsNotNone(app._web_server)
+            self.assertEqual(app.web_btn.cget("text"), "Vista Web activa")
+        finally:
+            if app._web_server is not None:
+                app._web_server.shutdown()
+                app._web_server.server_close()
+                app._web_server = None
+
 
 if __name__ == "__main__":
     unittest.main()
