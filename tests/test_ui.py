@@ -187,6 +187,40 @@ class TestTipCalculatorUI(unittest.TestCase):
         self.assertEqual(app._layout_mode, "mobile")
         self.assertLessEqual(app.outer.winfo_reqwidth(), 380)
 
+    def test_clean_listbox_format_and_long_note_fit_and_carousel(self) -> None:
+        app = TipCalculatorApp(self.root, storage=TipStorage(self.storage_path))
+        app.responsable_var.set("Juanma")
+        app.set_tip_input("600")
+        app._tier_rows[40].people_var.set("3")
+
+        app.custom_mode_var.set("reducir")
+        app.custom_tier_var.set("40H")
+        app.custom_people_var.set("1")
+        app.custom_hours_var.set("3")
+        app.custom_label_var.set("baja por enfermedad")
+        app._add_custom_entry()
+
+        listbox_text = app.custom_listbox.get(0)
+        self.assertFalse(listbox_text.startswith("["))
+        self.assertEqual(listbox_text, "40H: -3 h × 1 pers. (baja por enfermedad)")
+
+        app.on_calculate(save=True)
+        self.root.update_idletasks()
+
+        # En escritorio (1100 px) el texto completo debe caber sin recortarse
+        col_width = int(app.results_tree.column("grupo", "width"))
+        adj_item = app.results_tree.get_children()[1]
+        adj_label = str(app.results_tree.item(adj_item, "values")[0])
+        self.assertEqual(adj_label, "40H (-3 h · baja por enfermedad)")
+        self.assertTrue(app._tree_label_fits(adj_label, col_width))
+
+        # Si el texto supera el ancho de columna (p. ej. vista móvil estrecha), el carrusel avanza
+        app._apply_responsive_layout(375)
+        app._tree_marquee_state[app.results_tree][adj_item]["pause"] = 0
+        app._tick_tree_marquee()
+        scrolled_label = str(app.results_tree.set(adj_item, "grupo"))
+        self.assertTrue(scrolled_label.startswith("0H (-3 h"))
+
 
 if __name__ == "__main__":
     unittest.main()
