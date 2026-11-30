@@ -34,6 +34,11 @@ class TipStorage:
         if not all(isinstance(payload.get(key), str) and payload.get(key) for key in REQUIRED_FIELDS):
             return None
 
+        raw_breakdown = payload.get("breakdown")
+        breakdown_tuple: tuple[dict[str, str | int], ...] = ()
+        if isinstance(raw_breakdown, list):
+            breakdown_tuple = tuple(item for item in raw_breakdown if isinstance(item, dict))
+
         return SavedTipRecord(
             responsable=payload["responsable"],
             total_tip=payload["total_tip"],
@@ -43,6 +48,7 @@ class TipStorage:
             period_label=str(payload.get("period_label") or "Quincenal (15 días / 2 sem.)"),
             total_hours=str(payload.get("total_hours") or ""),
             hourly_rate=str(payload.get("hourly_rate") or ""),
+            breakdown=breakdown_tuple,
         )
 
     def save_record(self, record: SavedTipRecord) -> None:
@@ -50,6 +56,7 @@ class TipStorage:
         self.file_path.parent.mkdir(parents=True, exist_ok=True)
         temp_path = self.file_path.with_suffix(".json.tmp")
         data = asdict(record)
+        data["breakdown"] = list(record.breakdown)
         temp_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp_path, self.file_path)
 

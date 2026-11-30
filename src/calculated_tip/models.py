@@ -98,3 +98,4 @@ class SavedTipRecord:
     period_label: str = "Quincenal (15 días / 2 sem.)"
     total_hours: str = ""
     hourly_rate: str = ""
+    breakdown: tuple[dict[str, str | int], ...] = ()

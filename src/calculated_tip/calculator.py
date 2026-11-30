@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import re
 
 from calculated_tip.models import (
     DATETIME_FORMAT,
@@ -222,6 +223,16 @@ def calculate_tips(
 
 def result_to_saved_record(result: TipCalculationResult) -> SavedTipRecord:
     """Convierte un TipCalculationResult en el registro resumido para persistencia."""
+    breakdown_rows = tuple(
+        {
+            "label": item.label,
+            "people_count": item.people_count,
+            "hours_per_person": format_hours(item.hours_per_person),
+            "tip_per_person": format_eur(item.tip_per_person),
+            "group_total_tip": format_eur(item.group_total_tip),
+        }
+        for item in result.breakdown
+    )
     return SavedTipRecord(
         responsable=result.responsable,
         total_tip=f"{result.total_tip:.2f}",
@@ -231,4 +242,42 @@ def result_to_saved_record(result: TipCalculationResult) -> SavedTipRecord:
         period_label=result.period_label,
         total_hours=format_hours(result.total_hours),
         hourly_rate=format_hourly_rate(result.hourly_rate),
+        breakdown=breakdown_rows,
     )
+
+
+def parse_saved_breakdown_rows(record: SavedTipRecord) -> list[tuple[str, str, str, str, str]]:
+    """Devuelve filas tabulares (jornada, personas, horas, propina_cu, subtotal) del registro."""
+    if record.breakdown:
+        rows: list[tuple[str, str, str, str, str]] = []
+        for entry in record.breakdown:
+            rows.append(
+                (
+                    str(entry.get("label", "—")),
+                    str(entry.get("people_count", "—")),
+                    str(entry.get("hours_per_person", "—")),
+                    str(entry.get("tip_per_person", "—")),
+                    str(entry.get("group_total_tip", "—")),
+                )
+            )
+        return rows
+
+    # Compatibilidad con registros anteriores guardados solo como texto resumen
+    parsed: list[tuple[str, str, str, str, str]] = []
+    for raw_label, raw_tip in re.findall(r"([^:]+?):\s*([0-9.,]+\s*€)", record.resumen):
+        left = raw_label.strip().lstrip(",").strip()
+        label = left
+        people = "—"
+        hours = "—"
+        if "(" in left and left.endswith(")"):
+            label_part, meta_part = left.split("(", 1)
+            label = label_part.strip()
+            meta_clean = meta_part[:-1]
+            people_match = re.search(r"(\d+)\s*pers\.", meta_clean)
+            if people_match:
+                people = people_match.group(1)
+            hours_match = re.search(r"([0-9.,]+\s*h)\b", meta_clean)
+            if hours_match:
+                hours = hours_match.group(1)
+        parsed.append((label, people, hours, raw_tip.strip(), "—"))
+    return parsed
