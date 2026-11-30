@@ -18,6 +18,7 @@ from calculated_tip.calculator import (
     parse_decimal_input,
     parse_people_count,
     parse_saved_breakdown_rows,
+    resolve_effective_groups,
     result_to_saved_record,
 )
 from calculated_tip.models import (
@@ -27,6 +28,7 @@ from calculated_tip.models import (
     STANDARD_WEEKLY_TIERS,
     TIP_INPUT_PLACEHOLDER,
     EmployeeGroupInput,
+    HourAdjustmentInput,
     SavedTipRecord,
     TipCalculationResult,
 )
@@ -75,7 +77,7 @@ class TipCalculatorApp:
         self._tip_placeholder_active = True
         self._last_result: TipCalculationResult | None = None
         self._tier_rows: dict[int, _TierRowWidgets] = {}
-        self._custom_entries: list[EmployeeGroupInput] = []
+        self._custom_entries: list[HourAdjustmentInput] = []
         self._period_label_to_key = {opt.label: key for key, opt in PERIOD_OPTIONS.items()}
         self._syncing_hours = False
         self._layout_mode: str = ""
@@ -85,6 +87,8 @@ class TipCalculatorApp:
         self.tip_var = tk.StringVar(value="")
         self.period_var = tk.StringVar(value=PERIOD_OPTIONS[DEFAULT_PERIOD_KEY].label)
 
+        self.custom_mode_var = tk.StringVar(value="reducir")
+        self.custom_tier_var = tk.StringVar(value="40H")
         self.custom_label_var = tk.StringVar(value="")
         self.custom_people_var = tk.StringVar(value="1")
         self.custom_hours_var = tk.StringVar(value="")
@@ -427,43 +431,76 @@ class TipCalculatorApp:
 
         self.custom_title_label = ttk.Label(
             card,
-            text="3. Ajustes individuales / horas reales (opcional)",
+            text="3. Ajustes por bajas o horas extra (opcional)",
             style="CardTitle.TLabel",
         )
         self.custom_title_label.pack(anchor="w")
         self.custom_subtitle_label = ttk.Label(
             card,
-            text="Útil para ausencias, bajas o turnos extra con horas distintas al estándar.",
+            text="Descuenta horas por bajas/ausencias de una jornada o añade horas extra.",
             style="Muted.TLabel",
         )
         self.custom_subtitle_label.pack(anchor="w", pady=(2, 8))
 
-        form = tk.Frame(card, bg=COLORS["card"])
-        form.pack(fill="x")
-        form.columnconfigure(0, weight=3)
-        form.columnconfigure(1, weight=1)
-        form.columnconfigure(2, weight=1)
-        form.columnconfigure(3, weight=0)
+        mode_frame = tk.Frame(card, bg=COLORS["card"])
+        mode_frame.pack(fill="x", pady=(0, 8))
 
-        ttk.Label(form, text="Nota", style="Muted.TLabel").grid(row=0, column=0, sticky="w")
-        ttk.Label(form, text="Pers.", style="Muted.TLabel").grid(row=0, column=1, sticky="w", padx=4)
-        ttk.Label(form, text="Horas reales", style="Muted.TLabel").grid(row=0, column=2, sticky="w")
+        for mode_value, mode_text in (
+            ("reducir", "Reducir horas (baja)"),
+            ("sumar", "Añadir extra"),
+        ):
+            rb = tk.Radiobutton(
+                mode_frame,
+                text=mode_text,
+                value=mode_value,
+                variable=self.custom_mode_var,
+                command=self._on_custom_mode_changed,
+                indicatoron=False,
+                font=("Segoe UI", 9, "bold"),
+                bg="#F1F5F9",
+                fg=COLORS["text"],
+                selectcolor=COLORS["primary_soft"],
+                activebackground="#E2E8F0",
+                relief="solid",
+                bd=1,
+                padx=8,
+                pady=4,
+                cursor="hand2",
+            )
+            rb.pack(side="left", padx=(0, 6))
 
-        ttk.Entry(form, textvariable=self.custom_label_var, width=12).grid(
-            row=1, column=0, sticky="ew", pady=(2, 0)
+        self.custom_form = tk.Frame(card, bg=COLORS["card"])
+        self.custom_form.pack(fill="x")
+
+        self.lbl_custom_tier = ttk.Label(self.custom_form, text="Jornada", style="Muted.TLabel")
+        self.lbl_custom_people = ttk.Label(self.custom_form, text="Pers.", style="Muted.TLabel")
+        self.lbl_custom_hours = ttk.Label(
+            self.custom_form, text="Hrs a reducir", style="Muted.TLabel"
         )
-        ttk.Spinbox(form, from_=1, to=100, textvariable=self.custom_people_var, width=4).grid(
-            row=1, column=1, sticky="ew", padx=4, pady=(2, 0)
+        self.lbl_custom_note = ttk.Label(self.custom_form, text="Motivo (opc.)", style="Muted.TLabel")
+
+        self.custom_tier_combo = ttk.Combobox(
+            self.custom_form,
+            textvariable=self.custom_tier_var,
+            values=[f"{wh}H" for wh in STANDARD_WEEKLY_TIERS],
+            state="readonly",
+            width=6,
         )
-        ttk.Entry(form, textvariable=self.custom_hours_var, width=6).grid(
-            row=1, column=2, sticky="ew", pady=(2, 0)
+        self.custom_people_spin = ttk.Spinbox(
+            self.custom_form, from_=1, to=100, textvariable=self.custom_people_var, width=4
         )
-        ttk.Button(
-            form,
-            text="+ Añadir",
+        self.custom_hours_entry = ttk.Entry(
+            self.custom_form, textvariable=self.custom_hours_var, width=7
+        )
+        self.custom_note_entry = ttk.Entry(
+            self.custom_form, textvariable=self.custom_label_var, width=10
+        )
+        self.btn_add_custom = ttk.Button(
+            self.custom_form,
+            text="+ Aplicar",
             style="Small.TButton",
             command=self._add_custom_entry,
-        ).grid(row=1, column=3, padx=(6, 0), pady=(2, 0))
+        )
 
         list_frame = tk.Frame(card, bg=COLORS["card"])
         list_frame.pack(fill="x", pady=(8, 0))
@@ -474,18 +511,24 @@ class TipCalculatorApp:
             font=("Segoe UI", 9),
             bg="#F8FAFC",
             fg=COLORS["text"],
+            selectbackground=COLORS["primary"],
+            selectforeground="#FFFFFF",
             relief="solid",
             bd=1,
             highlightthickness=0,
+            exportselection=False,
         )
         self.custom_listbox.pack(side="left", fill="x", expand=True)
+        self.custom_listbox.bind("<Delete>", lambda _e: self._remove_selected_custom())
 
-        ttk.Button(
+        self.btn_remove_custom = ttk.Button(
             list_frame,
             text="Quitar",
             style="Small.TButton",
             command=self._remove_selected_custom,
-        ).pack(side="left", padx=(8, 0), anchor="n")
+            state="disabled",
+        )
+        self.btn_remove_custom.pack(side="left", padx=(8, 0), anchor="n")
 
     def _build_actions_bar(self, parent: tk.Widget) -> None:
         self.actions_bar = tk.Frame(parent, bg=COLORS["bg"])
@@ -756,6 +799,7 @@ class TipCalculatorApp:
 
         self._relayout_general_card(mode)
         self._relayout_tiers_labels(mode)
+        self._relayout_custom_form(mode)
         self._relayout_kpis(mode)
         self._relayout_actions_bar(mode)
 
@@ -813,6 +857,57 @@ class TipCalculatorApp:
                 else f"Personas de {row.label} ({weekly_hours} h/sem)"
             )
             row.title_label.configure(text=text)
+
+    def _relayout_custom_form(self, mode: str) -> None:
+        for widget in (
+            self.lbl_custom_tier,
+            self.lbl_custom_people,
+            self.lbl_custom_hours,
+            self.lbl_custom_note,
+            self.custom_tier_combo,
+            self.custom_people_spin,
+            self.custom_hours_entry,
+            self.custom_note_entry,
+            self.btn_add_custom,
+        ):
+            widget.grid_forget()
+
+        for col_idx in range(5):
+            self.custom_form.columnconfigure(col_idx, weight=0, minsize=0)
+
+        if mode == "mobile":
+            self.custom_form.columnconfigure(0, weight=1)
+            self.custom_form.columnconfigure(1, weight=1)
+            self.custom_form.columnconfigure(2, weight=1)
+
+            self.lbl_custom_tier.grid(row=0, column=0, sticky="w")
+            self.lbl_custom_people.grid(row=0, column=1, sticky="w", padx=4)
+            self.lbl_custom_hours.grid(row=0, column=2, sticky="w")
+
+            self.custom_tier_combo.grid(row=1, column=0, sticky="ew", pady=(2, 6))
+            self.custom_people_spin.grid(row=1, column=1, sticky="ew", padx=4, pady=(2, 6))
+            self.custom_hours_entry.grid(row=1, column=2, sticky="ew", pady=(2, 6))
+
+            self.lbl_custom_note.grid(row=2, column=0, columnspan=2, sticky="w")
+            self.custom_note_entry.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(2, 0))
+            self.btn_add_custom.grid(row=3, column=2, sticky="ew", padx=(6, 0), pady=(2, 0))
+        else:
+            self.custom_form.columnconfigure(0, weight=0)
+            self.custom_form.columnconfigure(1, weight=0)
+            self.custom_form.columnconfigure(2, weight=1)
+            self.custom_form.columnconfigure(3, weight=2)
+            self.custom_form.columnconfigure(4, weight=0)
+
+            self.lbl_custom_tier.grid(row=0, column=0, sticky="w")
+            self.lbl_custom_people.grid(row=0, column=1, sticky="w", padx=4)
+            self.lbl_custom_hours.grid(row=0, column=2, sticky="w")
+            self.lbl_custom_note.grid(row=0, column=3, sticky="w", padx=(4, 0))
+
+            self.custom_tier_combo.grid(row=1, column=0, sticky="ew", pady=(2, 0))
+            self.custom_people_spin.grid(row=1, column=1, sticky="ew", padx=4, pady=(2, 0))
+            self.custom_hours_entry.grid(row=1, column=2, sticky="ew", pady=(2, 0))
+            self.custom_note_entry.grid(row=1, column=3, sticky="ew", padx=(4, 0), pady=(2, 0))
+            self.btn_add_custom.grid(row=1, column=4, padx=(6, 0), pady=(2, 0))
 
     def _relayout_kpis(self, mode: str) -> None:
         for box in self.kpi_boxes:
@@ -969,42 +1064,18 @@ class TipCalculatorApp:
         total = Decimal(people) * hours
         row.total_hours_var.set(format_hours(total))
 
-    def _add_custom_entry(self) -> None:
-        try:
-            people = parse_people_count(self.custom_people_var.get(), "Personas (ajuste)")
-            if people <= 0:
-                raise ValidationError("La cantidad de personas en el ajuste debe ser al menos 1.")
-            hours = parse_decimal_input(self.custom_hours_var.get(), "Horas reales")
-        except ValidationError as exc:
-            messagebox.showwarning("Dato inválido", str(exc), parent=self.root)
-            return
+    def _on_custom_mode_changed(self) -> None:
+        is_reduce = self.custom_mode_var.get() == "reducir"
+        if is_reduce:
+            self.lbl_custom_hours.configure(text="Hrs a reducir")
+            self.btn_add_custom.configure(text="+ Aplicar")
+            self.custom_tier_combo.configure(state="readonly")
+        else:
+            self.lbl_custom_hours.configure(text="Horas extra")
+            self.btn_add_custom.configure(text="+ Añadir")
+            self.custom_tier_combo.configure(state="disabled")
 
-        label = self.custom_label_var.get().strip() or "Ajuste individual"
-        entry = EmployeeGroupInput(
-            label=label,
-            people_count=people,
-            hours_per_person=hours,
-            weekly_hours=None,
-            is_custom=True,
-        )
-        self._custom_entries.append(entry)
-        self.custom_listbox.insert(
-            tk.END, f"{entry.label} — {entry.people_count} pers. × {format_hours(entry.hours_per_person)}"
-        )
-
-        self.custom_label_var.set("")
-        self.custom_people_var.set("1")
-        self.custom_hours_var.set("")
-
-    def _remove_selected_custom(self) -> None:
-        selection = self.custom_listbox.curselection()
-        if not selection:
-            return
-        idx = int(selection[0])
-        self.custom_listbox.delete(idx)
-        del self._custom_entries[idx]
-
-    def _collect_groups(self) -> list[EmployeeGroupInput]:
+    def _collect_base_tier_groups(self) -> list[EmployeeGroupInput]:
         groups: list[EmployeeGroupInput] = []
         for weekly_hours in STANDARD_WEEKLY_TIERS:
             row = self._tier_rows[weekly_hours]
@@ -1029,9 +1100,78 @@ class TipCalculatorApp:
                     weekly_hours=weekly_hours,
                 )
             )
-
-        groups.extend(self._custom_entries)
         return groups
+
+    def _add_custom_entry(self) -> None:
+        mode = self.custom_mode_var.get()
+        try:
+            people = parse_people_count(self.custom_people_var.get(), "Personas (ajuste)")
+            if people <= 0:
+                raise ValidationError("La cantidad de personas en el ajuste debe ser al menos 1.")
+            hours_field = "Horas a reducir" if mode == "reducir" else "Horas extra"
+            hours = parse_decimal_input(self.custom_hours_var.get(), hours_field)
+
+            note = self.custom_label_var.get().strip()
+            target_tier = self.custom_tier_var.get().strip() if mode == "reducir" else None
+            entry = HourAdjustmentInput(
+                mode=mode,
+                people_count=people,
+                hours=hours,
+                label=note,
+                target_tier=target_tier,
+            )
+
+            # Verifica de inmediato que la reducción encaja con los grupos actuales
+            base_groups = self._collect_base_tier_groups()
+            resolve_effective_groups(base_groups, [*self._custom_entries, entry])
+        except ValidationError as exc:
+            messagebox.showwarning("Dato inválido", str(exc), parent=self.root)
+            return
+
+        self._custom_entries.append(entry)
+        note_text = f" ({entry.label})" if entry.label else ""
+        if entry.mode == "reducir":
+            display = (
+                f"[-] {entry.target_tier}: -{format_hours(entry.hours)} × "
+                f"{entry.people_count} pers.{note_text}"
+            )
+        else:
+            sum_name = entry.label or "Horas extra"
+            display = f"[+] {sum_name}: +{format_hours(entry.hours)} × {entry.people_count} pers."
+
+        self.custom_listbox.insert(tk.END, display)
+        last_idx = self.custom_listbox.size() - 1
+        self.custom_listbox.selection_clear(0, tk.END)
+        self.custom_listbox.selection_set(last_idx)
+        self.custom_listbox.activate(last_idx)
+        self.btn_remove_custom.configure(state="normal")
+
+        self.custom_label_var.set("")
+        self.custom_people_var.set("1")
+        self.custom_hours_var.set("")
+
+    def _remove_selected_custom(self) -> None:
+        if not self._custom_entries:
+            self.btn_remove_custom.configure(state="disabled")
+            return
+
+        selection = self.custom_listbox.curselection()
+        idx = int(selection[0]) if selection else len(self._custom_entries) - 1
+        self.custom_listbox.delete(idx)
+        del self._custom_entries[idx]
+
+        remaining = self.custom_listbox.size()
+        if remaining > 0:
+            next_idx = min(idx, remaining - 1)
+            self.custom_listbox.selection_clear(0, tk.END)
+            self.custom_listbox.selection_set(next_idx)
+            self.custom_listbox.activate(next_idx)
+        else:
+            self.btn_remove_custom.configure(state="disabled")
+
+    def _collect_groups(self) -> list[EmployeeGroupInput]:
+        base_groups = self._collect_base_tier_groups()
+        return resolve_effective_groups(base_groups, self._custom_entries)
 
     def on_calculate(self, save: bool = True, now: datetime | None = None) -> TipCalculationResult | None:
         """Valida los inputs, ejecuta el cálculo y opcionalmente guarda el último registro."""
@@ -1149,6 +1289,10 @@ class TipCalculatorApp:
 
         self._custom_entries.clear()
         self.custom_listbox.delete(0, tk.END)
+        self.btn_remove_custom.configure(state="disabled")
+        self.custom_mode_var.set("reducir")
+        self.custom_tier_var.set("40H")
+        self._on_custom_mode_changed()
         self.custom_label_var.set("")
         self.custom_people_var.set("1")
         self.custom_hours_var.set("")
