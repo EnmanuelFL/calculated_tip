@@ -17,9 +17,10 @@ from calculated_tip.calculator import (  # noqa: E402
     parse_decimal_input,
     parse_people_count,
     parse_saved_breakdown_rows,
+    resolve_effective_groups,
     result_to_saved_record,
 )
-from calculated_tip.models import EmployeeGroupInput, SavedTipRecord  # noqa: E402
+from calculated_tip.models import EmployeeGroupInput, HourAdjustmentInput, SavedTipRecord  # noqa: E402
 
 
 class TestTipCalculator(unittest.TestCase):
@@ -133,6 +134,59 @@ class TestTipCalculator(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[0], ("40H", "2", "—", "35 €", "—"))
         self.assertEqual(rows[1], ("Baja parcial", "1", "64,5 h", "30 €", "—"))
+
+    def test_resolve_effective_groups_with_reduction_and_extra(self) -> None:
+        base = [
+            EmployeeGroupInput("40H", people_count=7, hours_per_person=Decimal("80"), weekly_hours=40),
+            EmployeeGroupInput("30H", people_count=2, hours_per_person=Decimal("60"), weekly_hours=30),
+        ]
+        adjustments = [
+            HourAdjustmentInput(
+                mode="reducir",
+                target_tier="40H",
+                people_count=1,
+                hours=Decimal("16"),
+                label="Baja médica",
+            ),
+            HourAdjustmentInput(
+                mode="sumar",
+                people_count=1,
+                hours=Decimal("16"),
+                label="Refuerzo finde",
+            ),
+        ]
+        resolved = resolve_effective_groups(base, adjustments)
+        result = calculate_tips(Decimal("680"), resolved, responsable="Juanma")
+        self.assertEqual(result.total_hours, Decimal("680"))
+        self.assertEqual(result.total_people, 8 + 2)  # 6 (40H) + 1 (baja) + 2 (30H) + 1 (extra)
+        by_label = {item.label: item for item in result.breakdown}
+        self.assertEqual(by_label["40H"].people_count, 6)
+        self.assertEqual(by_label["40H (-16 h · Baja médica)"].tip_per_person, Decimal("64.00"))
+        self.assertEqual(by_label["Refuerzo finde"].tip_per_person, Decimal("16.00"))
+
+    def test_resolve_effective_groups_full_leave_and_invalid_reduction(self) -> None:
+        base = [
+            EmployeeGroupInput("40H", people_count=2, hours_per_person=Decimal("80"), weekly_hours=40),
+        ]
+        # Baja completa de 80 h -> 0 € para esa persona, 100 % para la otra
+        resolved = resolve_effective_groups(
+            base,
+            [HourAdjustmentInput(mode="reducir", target_tier="40H", people_count=1, hours=Decimal("80"), label="Baja")],
+        )
+        result = calculate_tips(Decimal("100"), resolved, responsable="Yesti")
+        self.assertEqual(result.breakdown[0].tip_per_person, Decimal("100.00"))
+        self.assertEqual(result.breakdown[1].tip_per_person, Decimal("0.00"))
+
+        with self.assertRaises(ValidationError):
+            resolve_effective_groups(
+                base,
+                [HourAdjustmentInput(mode="reducir", target_tier="40H", people_count=3, hours=Decimal("10"))],
+            )
+        with self.assertRaises(ValidationError):
+            resolve_effective_groups(
+                base,
+                [HourAdjustmentInput(mode="reducir", target_tier="40H", people_count=1, hours=Decimal("90"))],
+            )
 
 
 if __name__ == "__main__":

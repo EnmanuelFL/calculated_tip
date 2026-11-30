@@ -113,23 +113,39 @@ class TestTipCalculatorUI(unittest.TestCase):
     def test_custom_entries_period_change_and_clear_form(self) -> None:
         app = TipCalculatorApp(self.root, storage=TipStorage(self.storage_path))
         app.responsable_var.set("Marianela")
-        app.set_tip_input("120")
-        app._tier_rows[40].people_var.set("1")
+        app.set_tip_input("240")
+        app._tier_rows[40].people_var.set("2")
 
+        # Reducción por baja: 1 persona de 40H reduce 20 h (80 -> 60 h). Quedan 1*80 + 1*60 = 140 h
+        app.custom_mode_var.set("reducir")
+        app._on_custom_mode_changed()
+        app.custom_tier_var.set("40H")
         app.custom_label_var.set("Baja parcial")
         app.custom_people_var.set("1")
-        app.custom_hours_var.set("40")
+        app.custom_hours_var.set("20")
+        app._add_custom_entry()
+
+        # Además añade 1 persona extra de 100 h -> total 240 h (1,00 €/h)
+        app.custom_mode_var.set("sumar")
+        app._on_custom_mode_changed()
+        app.custom_label_var.set("Refuerzo")
+        app.custom_people_var.set("1")
+        app.custom_hours_var.set("100")
         app._add_custom_entry()
 
         result = app.on_calculate(save=False)
         self.assertIsNotNone(result)
-        self.assertEqual(app.kpi_hours_var.get(), "120 h")
+        self.assertEqual(app.kpi_hours_var.get(), "240 h")
         self.assertEqual(app.kpi_rate_var.get(), "1,00 €/h")
+        self.assertEqual(str(app.btn_remove_custom.cget("state")), "normal")
 
-        # Eliminar ajuste y comprobar cambio de periodo
-        app.custom_listbox.selection_set(0)
+        # Eliminar ajustes incluso limpiando la selección manual debe funcionar con Quitar
+        app.custom_listbox.selection_clear(0, tk.END)
+        app._remove_selected_custom()
+        self.assertEqual(len(app._custom_entries), 1)
         app._remove_selected_custom()
         self.assertEqual(len(app._custom_entries), 0)
+        self.assertEqual(str(app.btn_remove_custom.cget("state")), "disabled")
 
         app.period_var.set("Semanal (7 días / 1 sem.)")
         app._on_period_changed(None)  # type: ignore[arg-type]
@@ -139,6 +155,7 @@ class TestTipCalculatorUI(unittest.TestCase):
         self.assertEqual(app.get_raw_tip_input(), "")
         self.assertEqual(app.responsable_var.get(), "")
         self.assertEqual(app._tier_rows[40].hours_var.get(), "80")
+        self.assertEqual(app.custom_mode_var.get(), "reducir")
 
     def test_reset_standard_hours_and_uniform_tier_styles(self) -> None:
         app = TipCalculatorApp(self.root, storage=TipStorage(self.storage_path))
