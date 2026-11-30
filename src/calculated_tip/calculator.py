@@ -11,6 +11,7 @@ from calculated_tip.models import (
     RESPONSABLES,
     EmployeeGroupInput,
     GroupTipResult,
+    HourAdjustmentInput,
     PeriodOption,
     SavedTipRecord,
     TipCalculationResult,
@@ -128,6 +129,89 @@ def build_summary_text(breakdown: tuple[GroupTipResult, ...]) -> str:
     return ", ".join(parts)
 
 
+def resolve_effective_groups(
+    tier_groups: list[EmployeeGroupInput] | tuple[EmployeeGroupInput, ...],
+    adjustments: list[HourAdjustmentInput] | tuple[HourAdjustmentInput, ...] = (),
+) -> list[EmployeeGroupInput]:
+    """Aplica reducciones por bajas/ausencias y sumas extra sobre los grupos de jornada."""
+    remaining_people: dict[str, int] = {group.label: group.people_count for group in tier_groups}
+    tier_base_hours: dict[str, Decimal] = {group.label: group.hours_per_person for group in tier_groups}
+    reductions_by_tier: dict[str, list[EmployeeGroupInput]] = {group.label: [] for group in tier_groups}
+    extra_groups: list[EmployeeGroupInput] = []
+
+    for adj in adjustments:
+        if adj.people_count <= 0:
+            raise ValidationError("La cantidad de personas en el ajuste debe ser al menos 1.")
+        if adj.hours <= Decimal("0"):
+            raise ValidationError("Las horas del ajuste deben ser mayores que 0.")
+
+        note_clean = adj.label.strip()
+        if adj.mode == "reducir":
+            tier = (adj.target_tier or "").strip()
+            if tier not in remaining_people:
+                raise ValidationError(f"Jornada objetivo no válida para reducir: '{tier}'.")
+            if remaining_people[tier] == 0:
+                raise ValidationError(
+                    f"No hay personas disponibles en {tier} para aplicar la reducción."
+                )
+            if adj.people_count > remaining_people[tier]:
+                raise ValidationError(
+                    f"No puedes reducir {adj.people_count} persona(s) en {tier}: "
+                    f"solo quedan {remaining_people[tier]} disponible(s)."
+                )
+
+            base_hours = tier_base_hours[tier]
+            if adj.hours > base_hours:
+                raise ValidationError(
+                    f"No puedes descontar {format_hours(adj.hours)} en {tier} "
+                    f"porque su jornada es de {format_hours(base_hours)}."
+                )
+
+            remaining_people[tier] -= adj.people_count
+            effective_hours = base_hours - adj.hours
+            note_suffix = f" · {note_clean}" if note_clean else ""
+            adj_label = f"{tier} (-{format_hours(adj.hours)}{note_suffix})"
+            reductions_by_tier[tier].append(
+                EmployeeGroupInput(
+                    label=adj_label,
+                    people_count=adj.people_count,
+                    hours_per_person=effective_hours,
+                    weekly_hours=None,
+                    is_custom=True,
+                )
+            )
+        elif adj.mode == "sumar":
+            extra_groups.append(
+                EmployeeGroupInput(
+                    label=note_clean or "Horas extra",
+                    people_count=adj.people_count,
+                    hours_per_person=adj.hours,
+                    weekly_hours=None,
+                    is_custom=True,
+                )
+            )
+        else:
+            raise ValidationError(f"Tipo de ajuste no válido: '{adj.mode}'.")
+
+    effective: list[EmployeeGroupInput] = []
+    for group in tier_groups:
+        rem = remaining_people[group.label]
+        if rem > 0:
+            effective.append(
+                EmployeeGroupInput(
+                    label=group.label,
+                    people_count=rem,
+                    hours_per_person=group.hours_per_person,
+                    weekly_hours=group.weekly_hours,
+                    is_custom=group.is_custom,
+                )
+            )
+        effective.extend(reductions_by_tier[group.label])
+
+    effective.extend(extra_groups)
+    return effective
+
+
 def calculate_tips(
     total_tip: Decimal,
     groups: list[EmployeeGroupInput] | tuple[EmployeeGroupInput, ...],
@@ -153,7 +237,12 @@ def calculate_tips(
             raise ValidationError(f"La cantidad de personas en '{group.label}' no puede ser negativa.")
         if group.people_count == 0:
             continue
-        if group.hours_per_person <= Decimal("0"):
+        if group.is_custom:
+            if group.hours_per_person < Decimal("0"):
+                raise ValidationError(
+                    f"Las horas trabajadas para '{group.label}' no pueden ser negativas."
+                )
+        elif group.hours_per_person <= Decimal("0"):
             raise ValidationError(
                 f"Las horas trabajadas para '{group.label}' deben ser mayores que 0."
             )

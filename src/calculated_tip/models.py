@@ -55,6 +55,17 @@ class EmployeeGroupInput:
 
 
 @dataclass(frozen=True)
+class HourAdjustmentInput:
+    """Ajuste individual sobre jornadas estándar: reducción por baja/ausencia o suma extra."""
+
+    mode: str  # "reducir" | "sumar"
+    people_count: int
+    hours: Decimal
+    label: str = ""
+    target_tier: str | None = None
+
+
+@dataclass(frozen=True)
 class GroupTipResult:
     """Resultado calculado para un grupo o ajuste individual."""
 
