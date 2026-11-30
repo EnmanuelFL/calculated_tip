@@ -96,8 +96,8 @@ class TipCalculatorApp:
 
     def _configure_window(self) -> None:
         self.root.title("Calculated Tip — Calculadora de Propinas")
-        self.root.geometry("1080x740")
-        self.root.minsize(920, 640)
+        self.root.geometry("1080x720")
+        self.root.minsize(920, 620)
         self.root.configure(bg=COLORS["bg"])
 
     def _configure_styles(self) -> None:
@@ -187,17 +187,17 @@ class TipCalculatorApp:
             bg=bg or COLORS["card"],
             highlightbackground=COLORS["border"],
             highlightthickness=1,
-            padx=16,
-            pady=14,
+            padx=14,
+            pady=10,
         )
 
     def _build_layout(self) -> None:
-        outer = tk.Frame(self.root, bg=COLORS["bg"], padx=20, pady=16)
+        outer = tk.Frame(self.root, bg=COLORS["bg"], padx=16, pady=12)
         outer.pack(fill="both", expand=True)
 
         # Cabecera principal
         header = tk.Frame(outer, bg=COLORS["bg"])
-        header.pack(fill="x", pady=(0, 12))
+        header.pack(fill="x", pady=(0, 8))
 
         ttk.Label(header, text="Calculated Tip — Reparto de Propinas", style="Title.TLabel").pack(
             anchor="w"
@@ -361,10 +361,11 @@ class TipCalculatorApp:
                 width=7,
                 justify="center",
             )
-            spin.grid(row=row_idx, column=1, sticky="w", padx=(0, 12), pady=4)
+            spin.grid(row=row_idx, column=1, sticky="w", padx=(0, 12), pady=3)
+            spin.bind("<FocusIn>", self._select_all_on_zero)
 
             hours_entry = ttk.Entry(grid, textvariable=hours_var, width=10, justify="center")
-            hours_entry.grid(row=row_idx, column=2, sticky="w", padx=(0, 12), pady=4)
+            hours_entry.grid(row=row_idx, column=2, sticky="w", padx=(0, 12), pady=3)
             hours_entry.bind("<KeyRelease>", lambda _e, wh=weekly_hours: self._mark_hours_custom(wh))
 
             ttk.Label(
@@ -428,7 +429,7 @@ class TipCalculatorApp:
 
         self.custom_listbox = tk.Listbox(
             list_frame,
-            height=3,
+            height=2,
             font=("Segoe UI", 9),
             bg="#F8FAFC",
             fg=COLORS["text"],
@@ -524,7 +525,7 @@ class TipCalculatorApp:
 
         # Tabla de desglose
         cols = ("grupo", "personas", "horas", "por_persona", "subtotal")
-        self.results_tree = ttk.Treeview(card, columns=cols, show="headings", height=7)
+        self.results_tree = ttk.Treeview(card, columns=cols, show="headings", height=5)
         self.results_tree.heading("grupo", text="Jornada")
         self.results_tree.heading("personas", text="Pers.")
         self.results_tree.heading("horas", text="Horas/pers.")
@@ -626,6 +627,11 @@ class TipCalculatorApp:
 
     def _current_period_key(self) -> str:
         return self._period_label_to_key.get(self.period_var.get(), DEFAULT_PERIOD_KEY)
+
+    def _select_all_on_zero(self, event: tk.Event) -> None:
+        widget = event.widget
+        if isinstance(widget, tk.Entry) and widget.get().strip() == "0":
+            self.root.after_idle(lambda: widget.selection_range(0, tk.END))
 
     def _on_tip_focus_in(self, _event: tk.Event) -> None:
         if self._tip_placeholder_active:
