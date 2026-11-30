@@ -66,7 +66,12 @@ class TestTipCalculatorUI(unittest.TestCase):
             self.assertEqual(app2.prev_resp_var.get(), "Yesti")
             self.assertEqual(app2.prev_total_var.get(), "600,00 €")
             self.assertEqual(app2.prev_date_var.get(), "30/11/2026 16:45")
-            self.assertIn("40H (7 pers.): 60 €", app2.prev_summary_var.get())
+            prev_rows = app2.prev_tree.get_children()
+            self.assertEqual(len(prev_rows), 3)
+            first_row = app2.prev_tree.item(prev_rows[0], "values")
+            self.assertEqual(first_row[0], "40H")
+            self.assertEqual(str(first_row[1]), "7")
+            self.assertEqual(first_row[3], "60,00 €")
         finally:
             root2.destroy()
 
@@ -134,6 +139,36 @@ class TestTipCalculatorUI(unittest.TestCase):
         self.assertEqual(app.get_raw_tip_input(), "")
         self.assertEqual(app.responsable_var.get(), "")
         self.assertEqual(app._tier_rows[40].hours_var.get(), "80")
+
+    def test_reset_standard_hours_and_uniform_tier_styles(self) -> None:
+        app = TipCalculatorApp(self.root, storage=TipStorage(self.storage_path))
+        fonts = {str(app._tier_rows[tier].title_label.cget("font")) for tier in (40, 30, 20, 10)}
+        self.assertEqual(len(fonts), 1)
+
+        app._tier_rows[40].people_var.set("7")
+        app._tier_rows[40].hours_var.set("72")
+        app._tier_rows[40].hours_customized = True
+        app._tier_rows[20].people_var.set("3")
+
+        app._reset_standard_hours()
+        self.assertEqual(app._tier_rows[40].people_var.get(), "0")
+        self.assertEqual(app._tier_rows[40].hours_var.get(), "80")
+        self.assertEqual(app._tier_rows[20].people_var.get(), "0")
+        self.assertFalse(app._tier_rows[40].hours_customized)
+
+    def test_responsive_breakpoints_desktop_tablet_mobile(self) -> None:
+        app = TipCalculatorApp(self.root, storage=TipStorage(self.storage_path))
+
+        app._apply_responsive_layout(1100)
+        self.assertEqual(app._layout_mode, "desktop")
+
+        app._apply_responsive_layout(768)
+        self.assertEqual(app._layout_mode, "tablet")
+
+        app._apply_responsive_layout(375)
+        self.root.update_idletasks()
+        self.assertEqual(app._layout_mode, "mobile")
+        self.assertLessEqual(app.outer.winfo_reqwidth(), 380)
 
 
 if __name__ == "__main__":

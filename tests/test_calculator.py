@@ -16,9 +16,10 @@ from calculated_tip.calculator import (  # noqa: E402
     format_hourly_rate,
     parse_decimal_input,
     parse_people_count,
+    parse_saved_breakdown_rows,
     result_to_saved_record,
 )
-from calculated_tip.models import EmployeeGroupInput  # noqa: E402
+from calculated_tip.models import EmployeeGroupInput, SavedTipRecord  # noqa: E402
 
 
 class TestTipCalculator(unittest.TestCase):
@@ -119,6 +120,19 @@ class TestTipCalculator(unittest.TestCase):
         self.assertEqual(default_period_hours(20, "mensual"), Decimal("80"))
         self.assertEqual(format_eur(Decimal("30.00"), trim_zero_cents=True), "30 €")
         self.assertEqual(format_eur(Decimal("30.50"), trim_zero_cents=True), "30,50 €")
+
+    def test_parse_saved_breakdown_rows_structured_and_legacy(self) -> None:
+        legacy = SavedTipRecord(
+            responsable="Yesti",
+            total_tip="100.00",
+            formatted_total="100,00 €",
+            fecha="30/11/2026 16:30",
+            resumen="40H (2 pers.): 35 €, Baja parcial (64,5 h, 1 pers.): 30 €",
+        )
+        rows = parse_saved_breakdown_rows(legacy)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0], ("40H", "2", "—", "35 €", "—"))
+        self.assertEqual(rows[1], ("Baja parcial", "1", "64,5 h", "30 €", "—"))
 
 
 if __name__ == "__main__":
