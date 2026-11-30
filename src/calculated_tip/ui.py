@@ -1,4 +1,4 @@
-"""Interfaz gráfica en Tkinter para la calculadora de propinas."""
+"""Interfaz gráfica responsive en Tkinter para la calculadora de propinas."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -17,6 +17,7 @@ from calculated_tip.calculator import (
     format_hours,
     parse_decimal_input,
     parse_people_count,
+    parse_saved_breakdown_rows,
     result_to_saved_record,
 )
 from calculated_tip.models import (
@@ -35,6 +36,7 @@ COLORS = {
     "bg": "#F1F5F9",
     "card": "#FFFFFF",
     "card_alt": "#F8FAFC",
+    "table_header": "#E2E8F0",
     "border": "#CBD5E1",
     "primary": "#0F766E",
     "primary_hover": "#0D5E58",
@@ -46,14 +48,17 @@ COLORS = {
     "success_fg": "#166534",
     "warn_bg": "#FEF3C7",
     "warn_fg": "#92400E",
-    "danger": "#DC2626",
 }
+
+DESKTOP_MIN_WIDTH = 880
+TABLET_MIN_WIDTH = 580
 
 
 @dataclass
 class _TierRowWidgets:
     weekly_hours: int
     label: str
+    title_label: ttk.Label
     people_var: tk.StringVar
     hours_var: tk.StringVar
     total_hours_var: tk.StringVar
@@ -61,7 +66,7 @@ class _TierRowWidgets:
 
 
 class TipCalculatorApp:
-    """Aplicación principal de escritorio para calcular y guardar propinas."""
+    """Aplicación principal de escritorio responsive para calcular y guardar propinas."""
 
     def __init__(self, root: tk.Tk, storage: TipStorage | None = None) -> None:
         self.root = root
@@ -73,6 +78,8 @@ class TipCalculatorApp:
         self._custom_entries: list[EmployeeGroupInput] = []
         self._period_label_to_key = {opt.label: key for key, opt in PERIOD_OPTIONS.items()}
         self._syncing_hours = False
+        self._layout_mode: str = ""
+        self._last_canvas_width: int = 0
 
         self.responsable_var = tk.StringVar(value="")
         self.tip_var = tk.StringVar(value="")
@@ -89,15 +96,22 @@ class TipCalculatorApp:
         self.kpi_people_var = tk.StringVar(value="—")
         self.distributed_var = tk.StringVar(value="")
 
+        self.prev_resp_var = tk.StringVar()
+        self.prev_total_var = tk.StringVar()
+        self.prev_date_var = tk.StringVar()
+
         self._configure_window()
         self._configure_styles()
         self._build_layout()
         self._load_previous_record()
 
+        self.root.update_idletasks()
+        self._apply_responsive_layout(max(self.root.winfo_width(), 1080))
+
     def _configure_window(self) -> None:
-        self.root.title("Calculated Tip — Calculadora de Propinas")
-        self.root.geometry("1080x720")
-        self.root.minsize(920, 620)
+        self.root.title("Calculated Tip")
+        self.root.geometry("1100x760")
+        self.root.minsize(360, 520)
         self.root.configure(bg=COLORS["bg"])
 
     def _configure_styles(self) -> None:
@@ -109,10 +123,7 @@ class TipCalculatorApp:
 
         style.configure(".", font=("Segoe UI", 10), background=COLORS["bg"], foreground=COLORS["text"])
         style.configure("TFrame", background=COLORS["bg"])
-        style.configure("Card.TFrame", background=COLORS["card"])
-        style.configure("AltCard.TFrame", background=COLORS["card_alt"])
         style.configure("TLabel", background=COLORS["card"], foreground=COLORS["text"])
-        style.configure("Bg.TLabel", background=COLORS["bg"], foreground=COLORS["text"])
         style.configure(
             "Title.TLabel",
             background=COLORS["bg"],
@@ -171,12 +182,12 @@ class TipCalculatorApp:
             background="#FFFFFF",
             fieldbackground="#FFFFFF",
             foreground=COLORS["text"],
-            rowheight=28,
-            font=("Segoe UI", 10),
+            rowheight=27,
+            font=("Segoe UI", 9),
         )
         style.configure(
             "Treeview.Heading",
-            background="#F1F5F9",
+            background=COLORS["table_header"],
             foreground=COLORS["text"],
             font=("Segoe UI", 9, "bold"),
         )
@@ -188,63 +199,78 @@ class TipCalculatorApp:
             highlightbackground=COLORS["border"],
             highlightthickness=1,
             padx=14,
-            pady=10,
+            pady=12,
         )
 
     def _build_layout(self) -> None:
-        outer = tk.Frame(self.root, bg=COLORS["bg"], padx=16, pady=12)
-        outer.pack(fill="both", expand=True)
+        container = tk.Frame(self.root, bg=COLORS["bg"])
+        container.pack(fill="both", expand=True)
+        container.rowconfigure(0, weight=1)
+        container.columnconfigure(0, weight=1)
 
-        # Cabecera principal
-        header = tk.Frame(outer, bg=COLORS["bg"])
-        header.pack(fill="x", pady=(0, 8))
+        self.canvas = tk.Canvas(container, bg=COLORS["bg"], highlightthickness=0, bd=0)
+        self.v_scrollbar = ttk.Scrollbar(container, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.v_scrollbar.set)
 
-        ttk.Label(header, text="Calculated Tip — Reparto de Propinas", style="Title.TLabel").pack(
-            anchor="w"
-        )
+        self.canvas.grid(row=0, column=0, sticky="nsew")
+        self.v_scrollbar.grid(row=0, column=1, sticky="ns")
+
+        self.viewport = tk.Frame(self.canvas, bg=COLORS["bg"])
+        self._canvas_window_id = self.canvas.create_window((0, 0), window=self.viewport, anchor="nw")
+
+        self.canvas.bind("<Configure>", self._on_canvas_configure)
+        self.viewport.bind("<Configure>", self._on_viewport_configure)
+        self.root.bind_all("<MouseWheel>", self._on_mousewheel)
+        self.root.bind_all("<Button-4>", self._on_mousewheel_linux)
+        self.root.bind_all("<Button-5>", self._on_mousewheel_linux)
+
+        self.outer = tk.Frame(self.viewport, bg=COLORS["bg"], padx=18, pady=14)
+        self.outer.pack(fill="both", expand=True)
+
+        # Cabecera principal (limpia sin los textos eliminados)
+        header = tk.Frame(self.outer, bg=COLORS["bg"])
+        header.pack(fill="x", pady=(0, 10))
+
+        ttk.Label(header, text="Calculated Tip", style="Title.TLabel").pack(anchor="w")
         ttk.Label(
             header,
-            text="Gestión rápida y proporcional por horas trabajadas (periodo quincenal por defecto)",
+            text="Gestión rápida y proporcional por horas trabajadas",
             style="Subtitle.TLabel",
         ).pack(anchor="w", pady=(2, 0))
 
-        # Contenedor principal de dos columnas
-        columns = tk.Frame(outer, bg=COLORS["bg"])
-        columns.pack(fill="both", expand=True)
-        columns.columnconfigure(0, weight=11, uniform="col")
-        columns.columnconfigure(1, weight=10, uniform="col")
-        columns.rowconfigure(0, weight=1)
+        # Contenedor adaptable (2 columnas en escritorio, 1 columna en tablet/móvil)
+        self.columns = tk.Frame(self.outer, bg=COLORS["bg"])
+        self.columns.pack(fill="both", expand=True)
 
-        left_col = tk.Frame(columns, bg=COLORS["bg"])
-        left_col.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+        self.left_col = tk.Frame(self.columns, bg=COLORS["bg"])
+        self.right_col = tk.Frame(self.columns, bg=COLORS["bg"])
 
-        right_col = tk.Frame(columns, bg=COLORS["bg"])
-        right_col.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
+        self._build_general_card(self.left_col)
+        self._build_tiers_card(self.left_col)
+        self._build_custom_hours_card(self.left_col)
+        self._build_actions_bar(self.left_col)
 
-        self._build_general_card(left_col)
-        self._build_tiers_card(left_col)
-        self._build_custom_hours_card(left_col)
-        self._build_actions_bar(left_col)
-
-        self._build_results_card(right_col)
-        self._build_previous_record_card(right_col)
+        self._build_results_card(self.right_col)
+        self._build_previous_record_card(self.right_col)
 
     def _build_general_card(self, parent: tk.Widget) -> None:
         card = self._create_card(parent)
         card.pack(fill="x", pady=(0, 10))
 
-        ttk.Label(card, text="1. Datos del bote y responsable", style="CardTitle.TLabel").grid(
-            row=0, column=0, columnspan=2, sticky="w", pady=(0, 10)
+        ttk.Label(card, text="1. Datos del bote y responsable", style="CardTitle.TLabel").pack(
+            anchor="w", pady=(0, 10)
         )
 
-        # Responsable (Yesti / Juanma / Marianela)
-        ttk.Label(card, text="Responsable *").grid(row=1, column=0, sticky="w", pady=(0, 8))
-        resp_frame = tk.Frame(card, bg=COLORS["card"])
-        resp_frame.grid(row=1, column=1, sticky="w", pady=(0, 8))
+        self.general_grid = tk.Frame(card, bg=COLORS["card"])
+        self.general_grid.pack(fill="x")
+
+        self.lbl_responsable = ttk.Label(self.general_grid, text="Responsable *")
+        self.resp_frame = tk.Frame(self.general_grid, bg=COLORS["card"])
+        self.resp_buttons: list[tk.Radiobutton] = []
 
         for name in RESPONSABLES:
             rb = tk.Radiobutton(
-                resp_frame,
+                self.resp_frame,
                 text=name,
                 value=name,
                 variable=self.responsable_var,
@@ -261,45 +287,51 @@ class TipCalculatorApp:
                 pady=5,
                 cursor="hand2",
             )
-            rb.pack(side="left", padx=(0, 8))
+            rb.pack(side="left", padx=(0, 6))
+            self.resp_buttons.append(rb)
 
-        # Total de propina con placeholder obligatorio
-        ttk.Label(card, text="Total de propina (€) *").grid(row=2, column=0, sticky="w", pady=(0, 8))
-        tip_box = tk.Frame(card, bg=COLORS["card"])
-        tip_box.grid(row=2, column=1, sticky="ew", pady=(0, 8))
+        self.lbl_tip = ttk.Label(self.general_grid, text="Total de propina (€) *")
+        self.tip_box = tk.Frame(self.general_grid, bg=COLORS["card"])
+
+        # Contenedor con borde para dar padding interior al inicio del input
+        self.tip_input_wrapper = tk.Frame(
+            self.tip_box,
+            bg="#FFFFFF",
+            highlightbackground=COLORS["border"],
+            highlightthickness=1,
+        )
+        self.tip_input_wrapper.pack(side="left", fill="x", expand=True)
 
         self.tip_entry = tk.Entry(
-            tip_box,
+            self.tip_input_wrapper,
             textvariable=self.tip_var,
             font=("Segoe UI", 11),
             fg=COLORS["placeholder"],
             bg="#FFFFFF",
-            relief="solid",
-            bd=1,
-            width=26,
+            relief="flat",
+            bd=0,
+            highlightthickness=0,
+            width=18,
         )
-        self.tip_entry.pack(side="left", fill="x", expand=True, ipady=4)
+        self.tip_entry.pack(fill="x", expand=True, padx=(12, 8), pady=5)
         self.tip_entry.insert(0, TIP_INPUT_PLACEHOLDER)
         self.tip_entry.bind("<FocusIn>", self._on_tip_focus_in)
         self.tip_entry.bind("<FocusOut>", self._on_tip_focus_out)
         self.tip_entry.bind("<Return>", lambda _event: self.on_calculate(save=True))
 
-        ttk.Label(tip_box, text="€", font=("Segoe UI", 11, "bold")).pack(side="left", padx=(8, 0))
+        ttk.Label(self.tip_box, text="€", font=("Segoe UI", 11, "bold")).pack(
+            side="left", padx=(8, 0)
+        )
 
-        # Periodo de reparto
-        ttk.Label(card, text="Periodo de reparto").grid(row=3, column=0, sticky="w")
-        period_combo = ttk.Combobox(
-            card,
+        self.lbl_period = ttk.Label(self.general_grid, text="Periodo de reparto")
+        self.period_combo = ttk.Combobox(
+            self.general_grid,
             textvariable=self.period_var,
             values=[opt.label for opt in PERIOD_OPTIONS.values()],
             state="readonly",
-            width=28,
+            width=24,
         )
-        period_combo.grid(row=3, column=1, sticky="w")
-        period_combo.bind("<<ComboboxSelected>>", self._on_period_changed)
-
-        card.columnconfigure(0, minsize=155)
-        card.columnconfigure(1, weight=1)
+        self.period_combo.bind("<<ComboboxSelected>>", self._on_period_changed)
 
     def _build_tiers_card(self, parent: tk.Widget) -> None:
         card = self._create_card(parent)
@@ -308,27 +340,35 @@ class TipCalculatorApp:
         top_row = tk.Frame(card, bg=COLORS["card"])
         top_row.pack(fill="x", pady=(0, 8))
 
-        ttk.Label(top_row, text="2. Empleados por jornada semanal", style="CardTitle.TLabel").pack(
-            side="left"
+        self.tiers_title_label = ttk.Label(
+            top_row, text="2. Empleados por jornada semanal", style="CardTitle.TLabel"
         )
+        self.tiers_title_label.pack(side="left")
         ttk.Button(
             top_row,
-            text="Restablecer horas estándar",
+            text="Restablecer horas",
             style="Small.TButton",
             command=self._reset_standard_hours,
         ).pack(side="right")
 
-        grid = tk.Frame(card, bg=COLORS["card"])
-        grid.pack(fill="x")
+        self.tiers_grid = tk.Frame(card, bg=COLORS["card"])
+        self.tiers_grid.pack(fill="x")
+        self.tiers_grid.columnconfigure(0, weight=2)
+        self.tiers_grid.columnconfigure(1, weight=1)
+        self.tiers_grid.columnconfigure(2, weight=1)
+        self.tiers_grid.columnconfigure(3, weight=1)
 
-        headers = ("Jornada", "Nº Personas", "Horas reales / pers.", "Subtotal horas")
-        for col_idx, text in enumerate(headers):
-            ttk.Label(
-                grid,
+        self.tier_headers = ("Jornada", "Personas", "Horas / pers.", "Subtotal")
+        self.tier_header_labels: list[ttk.Label] = []
+        for col_idx, text in enumerate(self.tier_headers):
+            lbl = ttk.Label(
+                self.tiers_grid,
                 text=text,
                 font=("Segoe UI", 9, "bold"),
                 foreground=COLORS["muted"],
-            ).grid(row=0, column=col_idx, sticky="w", padx=(0, 12), pady=(0, 6))
+            )
+            lbl.grid(row=0, column=col_idx, sticky="w", padx=(0, 8), pady=(0, 6))
+            self.tier_header_labels.append(lbl)
 
         period_key = self._current_period_key()
         for row_idx, weekly_hours in enumerate(STANDARD_WEEKLY_TIERS, start=1):
@@ -338,91 +378,92 @@ class TipCalculatorApp:
             hours_var = tk.StringVar(value=format_decimal_es(std_hours, 2, trim_trailing_zeros=True))
             total_hours_var = tk.StringVar(value="0 h (no cuenta)")
 
+            # Todas las jornadas usan exactamente el mismo peso tipográfico (sin bold en 40H)
+            title_lbl = ttk.Label(
+                self.tiers_grid,
+                text=f"Personas de {label} ({weekly_hours} h/sem)",
+                font=("Segoe UI", 10),
+            )
+            title_lbl.grid(row=row_idx, column=0, sticky="w", padx=(0, 8), pady=3)
+
             tier_row = _TierRowWidgets(
                 weekly_hours=weekly_hours,
                 label=label,
+                title_label=title_lbl,
                 people_var=people_var,
                 hours_var=hours_var,
                 total_hours_var=total_hours_var,
             )
             self._tier_rows[weekly_hours] = tier_row
 
-            ttk.Label(
-                grid,
-                text=f"Personas de {label} ({weekly_hours} h/sem)",
-                font=("Segoe UI", 10, "bold" if weekly_hours == 40 else "normal"),
-            ).grid(row=row_idx, column=0, sticky="w", padx=(0, 12), pady=4)
-
             spin = ttk.Spinbox(
-                grid,
+                self.tiers_grid,
                 from_=0,
                 to=500,
                 textvariable=people_var,
-                width=7,
+                width=6,
                 justify="center",
             )
-            spin.grid(row=row_idx, column=1, sticky="w", padx=(0, 12), pady=3)
+            spin.grid(row=row_idx, column=1, sticky="w", padx=(0, 8), pady=3)
             spin.bind("<FocusIn>", self._select_all_on_zero)
 
-            hours_entry = ttk.Entry(grid, textvariable=hours_var, width=10, justify="center")
-            hours_entry.grid(row=row_idx, column=2, sticky="w", padx=(0, 12), pady=3)
+            hours_entry = ttk.Entry(self.tiers_grid, textvariable=hours_var, width=8, justify="center")
+            hours_entry.grid(row=row_idx, column=2, sticky="w", padx=(0, 8), pady=3)
             hours_entry.bind("<KeyRelease>", lambda _e, wh=weekly_hours: self._mark_hours_custom(wh))
 
             ttk.Label(
-                grid,
+                self.tiers_grid,
                 textvariable=total_hours_var,
                 foreground=COLORS["muted"],
                 font=("Segoe UI", 9),
-            ).grid(row=row_idx, column=3, sticky="w", pady=4)
+            ).grid(row=row_idx, column=3, sticky="w", pady=3)
 
             people_var.trace_add("write", lambda *_args, wh=weekly_hours: self._update_tier_preview(wh))
             hours_var.trace_add("write", lambda *_args, wh=weekly_hours: self._update_tier_preview(wh))
-
-        ttk.Label(
-            card,
-            text="Si un grupo tiene 0 personas (p. ej. 10H), no se toma en cuenta en el cálculo.",
-            style="Muted.TLabel",
-        ).pack(anchor="w", pady=(8, 0))
 
     def _build_custom_hours_card(self, parent: tk.Widget) -> None:
         card = self._create_card(parent)
         card.pack(fill="x", pady=(0, 10))
 
-        ttk.Label(
+        self.custom_title_label = ttk.Label(
             card,
             text="3. Ajustes individuales / horas reales (opcional)",
             style="CardTitle.TLabel",
-        ).pack(anchor="w")
-        ttk.Label(
+        )
+        self.custom_title_label.pack(anchor="w")
+        self.custom_subtitle_label = ttk.Label(
             card,
             text="Útil para ausencias, bajas o turnos extra con horas distintas al estándar.",
             style="Muted.TLabel",
-        ).pack(anchor="w", pady=(2, 8))
+        )
+        self.custom_subtitle_label.pack(anchor="w", pady=(2, 8))
 
         form = tk.Frame(card, bg=COLORS["card"])
         form.pack(fill="x")
+        form.columnconfigure(0, weight=3)
+        form.columnconfigure(1, weight=1)
+        form.columnconfigure(2, weight=1)
+        form.columnconfigure(3, weight=0)
 
         ttk.Label(form, text="Nota", style="Muted.TLabel").grid(row=0, column=0, sticky="w")
-        ttk.Label(form, text="Pers.", style="Muted.TLabel").grid(row=0, column=1, sticky="w", padx=6)
+        ttk.Label(form, text="Pers.", style="Muted.TLabel").grid(row=0, column=1, sticky="w", padx=4)
         ttk.Label(form, text="Horas reales", style="Muted.TLabel").grid(row=0, column=2, sticky="w")
 
-        ttk.Entry(form, textvariable=self.custom_label_var, width=22).grid(
+        ttk.Entry(form, textvariable=self.custom_label_var, width=12).grid(
             row=1, column=0, sticky="ew", pady=(2, 0)
         )
-        ttk.Spinbox(form, from_=1, to=100, textvariable=self.custom_people_var, width=5).grid(
-            row=1, column=1, padx=6, pady=(2, 0)
+        ttk.Spinbox(form, from_=1, to=100, textvariable=self.custom_people_var, width=4).grid(
+            row=1, column=1, sticky="ew", padx=4, pady=(2, 0)
         )
-        ttk.Entry(form, textvariable=self.custom_hours_var, width=10).grid(
-            row=1, column=2, pady=(2, 0)
+        ttk.Entry(form, textvariable=self.custom_hours_var, width=6).grid(
+            row=1, column=2, sticky="ew", pady=(2, 0)
         )
         ttk.Button(
             form,
             text="+ Añadir",
             style="Small.TButton",
             command=self._add_custom_entry,
-        ).grid(row=1, column=3, padx=(8, 0), pady=(2, 0))
-
-        form.columnconfigure(0, weight=1)
+        ).grid(row=1, column=3, padx=(6, 0), pady=(2, 0))
 
         list_frame = tk.Frame(card, bg=COLORS["card"])
         list_frame.pack(fill="x", pady=(8, 0))
@@ -447,29 +488,27 @@ class TipCalculatorApp:
         ).pack(side="left", padx=(8, 0), anchor="n")
 
     def _build_actions_bar(self, parent: tk.Widget) -> None:
-        bar = tk.Frame(parent, bg=COLORS["bg"])
-        bar.pack(fill="x", pady=(2, 0))
+        self.actions_bar = tk.Frame(parent, bg=COLORS["bg"])
+        self.actions_bar.pack(fill="x", pady=(2, 0))
 
-        ttk.Button(
-            bar,
+        self.btn_save = ttk.Button(
+            self.actions_bar,
             text="Calcular y guardar",
             style="Primary.TButton",
             command=lambda: self.on_calculate(save=True),
-        ).pack(side="left")
-
-        ttk.Button(
-            bar,
+        )
+        self.btn_preview = ttk.Button(
+            self.actions_bar,
             text="Previsualizar",
             style="Secondary.TButton",
             command=lambda: self.on_calculate(save=False),
-        ).pack(side="left", padx=(8, 0))
-
-        ttk.Button(
-            bar,
+        )
+        self.btn_clear = ttk.Button(
+            self.actions_bar,
             text="Limpiar campos",
             style="Secondary.TButton",
             command=self.clear_form,
-        ).pack(side="right")
+        )
 
     def _build_results_card(self, parent: tk.Widget) -> None:
         card = self._create_card(parent)
@@ -490,28 +529,26 @@ class TipCalculatorApp:
         )
         self.status_badge.pack(side="right")
 
-        # KPIs
-        kpi_grid = tk.Frame(card, bg=COLORS["card"])
-        kpi_grid.pack(fill="x", pady=(0, 10))
-        for idx in range(4):
-            kpi_grid.columnconfigure(idx, weight=1, uniform="kpi")
+        # KPIs adaptables (1x4 en desktop/tablet, 2x2 en móvil)
+        self.kpi_grid = tk.Frame(card, bg=COLORS["card"])
+        self.kpi_grid.pack(fill="x", pady=(0, 10))
 
+        self.kpi_boxes: list[tk.Frame] = []
         kpis = (
             ("Bote total", self.kpi_total_var),
             ("Horas equipo", self.kpi_hours_var),
             ("Valor / hora", self.kpi_rate_var),
             ("Personas", self.kpi_people_var),
         )
-        for idx, (caption, var) in enumerate(kpis):
+        for caption, var in kpis:
             box = tk.Frame(
-                kpi_grid,
+                self.kpi_grid,
                 bg=COLORS["card_alt"],
                 highlightbackground="#E2E8F0",
                 highlightthickness=1,
                 padx=8,
                 pady=6,
             )
-            box.grid(row=0, column=idx, sticky="ew", padx=(0 if idx == 0 else 4, 0))
             tk.Label(
                 box, text=caption, bg=COLORS["card_alt"], fg=COLORS["muted"], font=("Segoe UI", 8)
             ).pack(anchor="w")
@@ -522,8 +559,8 @@ class TipCalculatorApp:
                 fg=COLORS["text"],
                 font=("Segoe UI", 11, "bold"),
             ).pack(anchor="w")
+            self.kpi_boxes.append(box)
 
-        # Tabla de desglose
         cols = ("grupo", "personas", "horas", "por_persona", "subtotal")
         self.results_tree = ttk.Treeview(card, columns=cols, show="headings", height=5)
         self.results_tree.heading("grupo", text="Jornada")
@@ -532,11 +569,11 @@ class TipCalculatorApp:
         self.results_tree.heading("por_persona", text="Propina c/u")
         self.results_tree.heading("subtotal", text="Total grupo")
 
-        self.results_tree.column("grupo", width=115, anchor="w")
-        self.results_tree.column("personas", width=55, anchor="center")
-        self.results_tree.column("horas", width=85, anchor="center")
-        self.results_tree.column("por_persona", width=95, anchor="e")
-        self.results_tree.column("subtotal", width=95, anchor="e")
+        self.results_tree.column("grupo", width=105, minwidth=50, anchor="w", stretch=False)
+        self.results_tree.column("personas", width=46, minwidth=34, anchor="center", stretch=False)
+        self.results_tree.column("horas", width=80, minwidth=50, anchor="center", stretch=False)
+        self.results_tree.column("por_persona", width=90, minwidth=56, anchor="e", stretch=False)
+        self.results_tree.column("subtotal", width=90, minwidth=56, anchor="e", stretch=False)
         self.results_tree.pack(fill="both", expand=True)
 
         bottom = tk.Frame(card, bg=COLORS["card"])
@@ -579,51 +616,264 @@ class TipCalculatorApp:
         )
 
         self.prev_details_frame = tk.Frame(self.prev_container, bg=COLORS["card_alt"])
-        self.prev_resp_var = tk.StringVar()
-        self.prev_total_var = tk.StringVar()
-        self.prev_date_var = tk.StringVar()
-        self.prev_summary_var = tk.StringVar()
 
-        fields = (
-            ("Responsable:", self.prev_resp_var),
-            ("Total:", self.prev_total_var),
-            ("Fecha:", self.prev_date_var),
+        # Tabla superior de metadatos (Responsable | Total | Fecha)
+        self.prev_meta_table = tk.Frame(
+            self.prev_details_frame,
+            bg=COLORS["border"],
+            highlightbackground=COLORS["border"],
+            highlightthickness=1,
         )
-        for row_idx, (lbl, var) in enumerate(fields):
-            tk.Label(
-                self.prev_details_frame,
-                text=lbl,
-                bg=COLORS["card_alt"],
-                fg=COLORS["muted"],
-                font=("Segoe UI", 9, "bold"),
-            ).grid(row=row_idx, column=0, sticky="w", padx=(0, 8), pady=2)
-            tk.Label(
-                self.prev_details_frame,
-                textvariable=var,
-                bg=COLORS["card_alt"],
+        self.prev_meta_table.pack(fill="x", pady=(0, 8))
+        for col_idx in range(3):
+            self.prev_meta_table.columnconfigure(col_idx, weight=1, uniform="meta")
+
+        meta_columns = (
+            ("Responsable", self.prev_resp_var, "normal"),
+            ("Total del bote", self.prev_total_var, "bold"),
+            ("Fecha y hora", self.prev_date_var, "normal"),
+        )
+        for col_idx, (header_text, value_var, weight) in enumerate(meta_columns):
+            pad_left = 0 if col_idx == 0 else 1
+            header_cell = tk.Label(
+                self.prev_meta_table,
+                text=header_text,
+                bg=COLORS["table_header"],
                 fg=COLORS["text"],
-                font=("Segoe UI", 10, "bold" if row_idx == 1 else "normal"),
-            ).grid(row=row_idx, column=1, sticky="w", pady=2)
+                font=("Segoe UI", 8, "bold"),
+                anchor="w",
+                padx=6,
+                pady=4,
+            )
+            header_cell.grid(row=0, column=col_idx, sticky="nsew", padx=(pad_left, 0))
 
-        tk.Label(
-            self.prev_details_frame,
-            text="Resumen:",
-            bg=COLORS["card_alt"],
-            fg=COLORS["muted"],
-            font=("Segoe UI", 9, "bold"),
-        ).grid(row=3, column=0, sticky="nw", padx=(0, 8), pady=(4, 0))
+            value_cell = tk.Label(
+                self.prev_meta_table,
+                textvariable=value_var,
+                bg="#FFFFFF",
+                fg=COLORS["text"],
+                font=("Segoe UI", 9, weight),
+                anchor="w",
+                padx=6,
+                pady=6,
+            )
+            value_cell.grid(row=1, column=col_idx, sticky="nsew", padx=(pad_left, 0), pady=(1, 0))
 
-        self.prev_summary_label = tk.Label(
+        # Tabla inferior de desglose guardado por jornada
+        prev_cols = ("jornada", "personas", "horas", "por_persona", "subtotal")
+        self.prev_tree = ttk.Treeview(
             self.prev_details_frame,
-            textvariable=self.prev_summary_var,
-            bg=COLORS["card_alt"],
-            fg=COLORS["text"],
-            font=("Segoe UI", 9),
-            justify="left",
-            wraplength=340,
+            columns=prev_cols,
+            show="headings",
+            height=4,
         )
-        self.prev_summary_label.grid(row=3, column=1, sticky="w", pady=(4, 0))
-        self.prev_details_frame.columnconfigure(1, weight=1)
+        self.prev_tree.heading("jornada", text="Jornada")
+        self.prev_tree.heading("personas", text="Pers.")
+        self.prev_tree.heading("horas", text="Horas/pers.")
+        self.prev_tree.heading("por_persona", text="Propina c/u")
+        self.prev_tree.heading("subtotal", text="Total grupo")
+
+        self.prev_tree.column("jornada", width=105, minwidth=50, anchor="w", stretch=False)
+        self.prev_tree.column("personas", width=46, minwidth=34, anchor="center", stretch=False)
+        self.prev_tree.column("horas", width=80, minwidth=50, anchor="center", stretch=False)
+        self.prev_tree.column("por_persona", width=90, minwidth=56, anchor="e", stretch=False)
+        self.prev_tree.column("subtotal", width=90, minwidth=56, anchor="e", stretch=False)
+        self.prev_tree.pack(fill="x")
+
+    # --- Lógica responsive y scroll ---
+
+    def _on_canvas_configure(self, event: tk.Event) -> None:
+        if event.width <= 1:
+            return
+        self.canvas.itemconfigure(self._canvas_window_id, width=event.width)
+        if abs(event.width - self._last_canvas_width) >= 4:
+            self._last_canvas_width = event.width
+            self._apply_responsive_layout(event.width)
+        self._update_scrollbar_visibility()
+
+    def _on_viewport_configure(self, _event: tk.Event) -> None:
+        self.canvas.configure(scrollregion=self.canvas.bbox("all"))
+        self._update_scrollbar_visibility()
+
+    def _update_scrollbar_visibility(self) -> None:
+        content_h = self.viewport.winfo_reqheight()
+        canvas_h = self.canvas.winfo_height()
+        if content_h > canvas_h and canvas_h > 1:
+            self.v_scrollbar.grid(row=0, column=1, sticky="ns")
+        else:
+            self.v_scrollbar.grid_remove()
+
+    def _on_mousewheel(self, event: tk.Event) -> None:
+        if self.viewport.winfo_reqheight() > self.canvas.winfo_height():
+            self.canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+
+    def _on_mousewheel_linux(self, event: tk.Event) -> None:
+        if self.viewport.winfo_reqheight() <= self.canvas.winfo_height():
+            return
+        if event.num == 4:
+            self.canvas.yview_scroll(-1, "units")
+        elif event.num == 5:
+            self.canvas.yview_scroll(1, "units")
+
+    def _apply_responsive_layout(self, width: int) -> None:
+        if width >= DESKTOP_MIN_WIDTH:
+            mode = "desktop"
+        elif width >= TABLET_MIN_WIDTH:
+            mode = "tablet"
+        else:
+            mode = "mobile"
+
+        self._resize_tree_columns(width, mode)
+        wrap_w = max((width // 2 - 70) if mode == "desktop" else (width - 60), 240)
+        self.custom_title_label.configure(wraplength=wrap_w)
+        self.custom_subtitle_label.configure(wraplength=wrap_w)
+
+        if mode == self._layout_mode:
+            return
+        self._layout_mode = mode
+
+        # Reorganiza columnas principales
+        self.left_col.grid_forget()
+        self.right_col.grid_forget()
+
+        if mode == "desktop":
+            self.outer.configure(padx=18, pady=14)
+            self.columns.columnconfigure(0, weight=1, uniform="col", minsize=0)
+            self.columns.columnconfigure(1, weight=1, uniform="col", minsize=0)
+            self.columns.rowconfigure(0, weight=1)
+            self.columns.rowconfigure(1, weight=0)
+            self.left_col.grid(row=0, column=0, sticky="nsew", padx=(0, 10), pady=0)
+            self.right_col.grid(row=0, column=1, sticky="nsew", padx=(10, 0), pady=0)
+        else:
+            pad_xy = 10 if mode == "mobile" else 16
+            self.outer.configure(padx=pad_xy, pady=pad_xy)
+            self.columns.columnconfigure(0, weight=1, uniform="", minsize=0)
+            self.columns.columnconfigure(1, weight=0, uniform="", minsize=0)
+            self.columns.rowconfigure(0, weight=0)
+            self.columns.rowconfigure(1, weight=1)
+            self.left_col.grid(row=0, column=0, sticky="nsew", padx=0, pady=(0, 12))
+            self.right_col.grid(row=1, column=0, sticky="nsew", padx=0, pady=0)
+
+        self._relayout_general_card(mode)
+        self._relayout_tiers_labels(mode)
+        self._relayout_kpis(mode)
+        self._relayout_actions_bar(mode)
+
+    def _relayout_general_card(self, mode: str) -> None:
+        for widget in (
+            self.lbl_responsable,
+            self.resp_frame,
+            self.lbl_tip,
+            self.tip_box,
+            self.lbl_period,
+            self.period_combo,
+        ):
+            widget.grid_forget()
+
+        if mode == "mobile":
+            self.general_grid.columnconfigure(0, weight=1, minsize=0)
+            self.general_grid.columnconfigure(1, weight=0, minsize=0)
+            for rb in self.resp_buttons:
+                rb.configure(width=8)
+            self.lbl_responsable.grid(row=0, column=0, sticky="w", pady=(0, 4))
+            self.resp_frame.grid(row=1, column=0, sticky="w", pady=(0, 10))
+            self.lbl_tip.grid(row=2, column=0, sticky="w", pady=(0, 4))
+            self.tip_box.grid(row=3, column=0, sticky="ew", pady=(0, 10))
+            self.lbl_period.grid(row=4, column=0, sticky="w", pady=(0, 4))
+            self.period_combo.grid(row=5, column=0, sticky="ew")
+        else:
+            self.general_grid.columnconfigure(0, weight=0, minsize=155)
+            self.general_grid.columnconfigure(1, weight=1, minsize=0)
+            for rb in self.resp_buttons:
+                rb.configure(width=10)
+            self.lbl_responsable.grid(row=0, column=0, sticky="w", pady=(0, 8))
+            self.resp_frame.grid(row=0, column=1, sticky="w", pady=(0, 8))
+            self.lbl_tip.grid(row=1, column=0, sticky="w", pady=(0, 8))
+            self.tip_box.grid(row=1, column=1, sticky="ew", pady=(0, 8))
+            self.lbl_period.grid(row=2, column=0, sticky="w")
+            self.period_combo.grid(row=2, column=1, sticky="ew")
+
+    def _relayout_tiers_labels(self, mode: str) -> None:
+        compact = mode == "mobile"
+        self.tiers_title_label.configure(
+            text="2. Jornadas" if compact else "2. Empleados por jornada semanal"
+        )
+        headers = (
+            ("Jornada", "Pers.", "Horas", "Subtotal")
+            if compact
+            else ("Jornada", "Personas", "Horas / pers.", "Subtotal")
+        )
+        for lbl, text in zip(self.tier_header_labels, headers):
+            lbl.configure(text=text)
+
+        for weekly_hours, row in self._tier_rows.items():
+            text = (
+                f"{row.label} ({weekly_hours}h)"
+                if compact
+                else f"Personas de {row.label} ({weekly_hours} h/sem)"
+            )
+            row.title_label.configure(text=text)
+
+    def _relayout_kpis(self, mode: str) -> None:
+        for box in self.kpi_boxes:
+            box.grid_forget()
+
+        if mode == "mobile":
+            for idx in range(4):
+                self.kpi_grid.columnconfigure(idx, weight=0, uniform="")
+            self.kpi_grid.columnconfigure(0, weight=1, uniform="kpi")
+            self.kpi_grid.columnconfigure(1, weight=1, uniform="kpi")
+            for idx, box in enumerate(self.kpi_boxes):
+                r, c = divmod(idx, 2)
+                box.grid(
+                    row=r,
+                    column=c,
+                    sticky="ew",
+                    padx=(0 if c == 0 else 4, 0),
+                    pady=(0 if r == 0 else 4, 0),
+                )
+        else:
+            for idx in range(4):
+                self.kpi_grid.columnconfigure(idx, weight=1, uniform="kpi")
+            for idx, box in enumerate(self.kpi_boxes):
+                box.grid(row=0, column=idx, sticky="ew", padx=(0 if idx == 0 else 4, 0), pady=0)
+
+    def _relayout_actions_bar(self, mode: str) -> None:
+        for btn in (self.btn_save, self.btn_preview, self.btn_clear):
+            btn.grid_forget()
+
+        if mode == "mobile":
+            self.actions_bar.columnconfigure(0, weight=1)
+            self.actions_bar.columnconfigure(1, weight=1)
+            self.actions_bar.columnconfigure(2, weight=0)
+            self.btn_save.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 6))
+            self.btn_preview.grid(row=1, column=0, sticky="ew", padx=(0, 4))
+            self.btn_clear.grid(row=1, column=1, sticky="ew", padx=(4, 0))
+        else:
+            self.actions_bar.columnconfigure(0, weight=0)
+            self.actions_bar.columnconfigure(1, weight=0)
+            self.actions_bar.columnconfigure(2, weight=1)
+            self.btn_save.grid(row=0, column=0, sticky="w", padx=(0, 8), pady=0)
+            self.btn_preview.grid(row=0, column=1, sticky="w", pady=0)
+            self.btn_clear.grid(row=0, column=2, sticky="e", pady=0)
+
+    def _resize_tree_columns(self, window_width: int, mode: str) -> None:
+        available = max(window_width // 2 - 84, 260) if mode == "desktop" else max(window_width - 76, 244)
+        ratios = {
+            "grupo": 0.25,
+            "jornada": 0.25,
+            "personas": 0.12,
+            "horas": 0.19,
+            "por_persona": 0.22,
+            "subtotal": 0.22,
+        }
+        for tree, first_col in ((self.results_tree, "grupo"), (self.prev_tree, "jornada")):
+            tree.column(first_col, width=max(int(available * ratios[first_col]), 52))
+            for col in ("personas", "horas", "por_persona", "subtotal"):
+                tree.column(col, width=max(int(available * ratios[col]), 34))
+            tree.configure(displaycolumns="#all")
+
+    # --- Eventos e interacción ---
 
     def _current_period_key(self) -> str:
         return self._period_label_to_key.get(self.period_var.get(), DEFAULT_PERIOD_KEY)
@@ -634,12 +884,14 @@ class TipCalculatorApp:
             self.root.after_idle(lambda: widget.selection_range(0, tk.END))
 
     def _on_tip_focus_in(self, _event: tk.Event) -> None:
+        self.tip_input_wrapper.config(highlightbackground=COLORS["primary"])
         if self._tip_placeholder_active:
             self.tip_entry.delete(0, tk.END)
             self.tip_entry.config(fg=COLORS["text"])
             self._tip_placeholder_active = False
 
     def _on_tip_focus_out(self, _event: tk.Event) -> None:
+        self.tip_input_wrapper.config(highlightbackground=COLORS["border"])
         if not self.tip_var.get().strip():
             self._set_tip_placeholder()
 
@@ -679,10 +931,12 @@ class TipCalculatorApp:
             self._syncing_hours = False
 
     def _reset_standard_hours(self) -> None:
+        """Restablece personas a 0 y horas al estándar del periodo seleccionado."""
         period_key = self._current_period_key()
         self._syncing_hours = True
         try:
             for weekly_hours, row in self._tier_rows.items():
+                row.people_var.set("0")
                 row.hours_customized = False
                 std_hours = default_period_hours(weekly_hours, period_key)
                 row.hours_var.set(format_decimal_es(std_hours, 2, trim_trailing_zeros=True))
@@ -856,7 +1110,13 @@ class TipCalculatorApp:
         self.prev_resp_var.set(record.responsable)
         self.prev_total_var.set(record.formatted_total)
         self.prev_date_var.set(record.fecha)
-        self.prev_summary_var.set(record.resumen)
+
+        for item_id in self.prev_tree.get_children():
+            self.prev_tree.delete(item_id)
+
+        for row_values in parse_saved_breakdown_rows(record):
+            self.prev_tree.insert("", tk.END, values=row_values)
+
         self.prev_details_frame.pack(fill="x")
 
     def _copy_current_summary(self) -> None:
@@ -885,16 +1145,7 @@ class TipCalculatorApp:
         self.responsable_var.set("")
         self._set_tip_placeholder()
         self.period_var.set(PERIOD_OPTIONS[DEFAULT_PERIOD_KEY].label)
-        self._syncing_hours = True
-        try:
-            for weekly_hours, row in self._tier_rows.items():
-                row.people_var.set("0")
-                row.hours_customized = False
-                std_hours = default_period_hours(weekly_hours, DEFAULT_PERIOD_KEY)
-                row.hours_var.set(format_decimal_es(std_hours, 2, trim_trailing_zeros=True))
-                self._update_tier_preview(weekly_hours)
-        finally:
-            self._syncing_hours = False
+        self._reset_standard_hours()
 
         self._custom_entries.clear()
         self.custom_listbox.delete(0, tk.END)
