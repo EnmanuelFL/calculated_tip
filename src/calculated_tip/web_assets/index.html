@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculated Tip</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="app-header">
+      <div>
+        <h1>Calculated Tip</h1>
+        <p class="subtitle">Gestión rápida y proporcional por horas trabajadas</p>
+      </div>
+      <span class="badge-web">Vista Web</span>
+    </header>
+
+    <div id="error-banner" class="alert-banner hidden" role="alert">
+      <span id="error-message"></span>
+      <button type="button" id="error-close" class="alert-close" aria-label="Cerrar aviso">×</button>
+    </div>
+
+    <main class="main-grid">
+      <section class="column-left">
+        <!-- 1. Datos generales -->
+        <article class="card">
+          <h2>1. Datos del bote y responsable</h2>
+
+          <div class="form-row">
+            <label class="field-label">Responsable *</label>
+            <div id="responsable-group" class="pill-group" role="radiogroup" aria-label="Responsable"></div>
+          </div>
+
+          <div class="form-row">
+            <label class="field-label" for="tip-input">Total de propina (€) *</label>
+            <div class="input-with-suffix">
+              <input
+                id="tip-input"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="Ingresa el total de propina"
+              />
+              <span class="currency-suffix">€</span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="field-label" for="period-select">Periodo de reparto</label>
+            <select id="period-select"></select>
+          </div>
+        </article>
+
+        <!-- 2. Jornadas -->
+        <article class="card">
+          <div class="card-header-row">
+            <h2>2. Empleados por jornada semanal</h2>
+            <button type="button" id="btn-reset-hours" class="btn btn-small">Restablecer horas</button>
+          </div>
+
+          <div class="tiers-table">
+            <div class="tiers-head">
+              <span>Jornada</span>
+              <span>Personas</span>
+              <span>Horas / pers.</span>
+              <span>Subtotal</span>
+            </div>
+            <div id="tiers-body" class="tiers-body"></div>
+          </div>
+        </article>
+
+        <!-- 3. Ajustes -->
+        <article class="card">
+          <h2>3. Ajustes por bajas o horas extra (opcional)</h2>
+          <p class="muted-note">Descuenta horas por bajas/ausencias de una jornada o añade horas extra.</p>
+
+          <div class="pill-group mode-pills" role="radiogroup" aria-label="Tipo de ajuste">
+            <button type="button" class="pill-btn active" data-mode="reducir">Reducir horas (baja)</button>
+            <button type="button" class="pill-btn" data-mode="sumar">Añadir extra</button>
+          </div>
+
+          <div id="adj-tier-row" class="adj-tier-row">
+            <span class="muted-label">Jornada:</span>
+            <div id="adj-tier-pills" class="pill-group compact-pills" role="radiogroup" aria-label="Jornada a reducir"></div>
+          </div>
+
+          <div class="adj-form-grid">
+            <div class="adj-field">
+              <label for="adj-people">Pers.</label>
+              <input id="adj-people" type="number" min="1" max="100" value="1" inputmode="numeric" />
+            </div>
+            <div class="adj-field">
+              <label id="adj-hours-label" for="adj-hours">Hrs a reducir</label>
+              <input id="adj-hours" type="text" inputmode="decimal" placeholder="Ej. 8" />
+            </div>
+            <div class="adj-field adj-note-field">
+              <label for="adj-note">Motivo (opc.)</label>
+              <input id="adj-note" type="text" placeholder="Ej. Baja médica" />
+            </div>
+            <div class="adj-btn-wrap">
+              <button type="button" id="btn-add-adj" class="btn btn-small">+ Aplicar</button>
+            </div>
+          </div>
+
+          <ul id="adj-list" class="adj-list" aria-live="polite"></ul>
+        </article>
+
+        <!-- Acciones -->
+        <div class="actions-bar">
+          <button type="button" id="btn-save" class="btn btn-primary">Calcular y guardar</button>
+          <button type="button" id="btn-preview" class="btn btn-secondary">Previsualizar</button>
+          <button type="button" id="btn-clear" class="btn btn-secondary btn-right">Limpiar campos</button>
+        </div>
+      </section>
+
+      <section class="column-right">
+        <!-- Resultado actual -->
+        <article class="card">
+          <div class="card-header-row">
+            <h2>Resultado del reparto actual</h2>
+            <span id="status-badge" class="status-badge hidden"></span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Bote total</span>
+              <strong id="kpi-total" class="kpi-value">—</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Horas equipo</span>
+              <strong id="kpi-hours" class="kpi-value">—</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Valor / hora</span>
+              <strong id="kpi-rate" class="kpi-value">—</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Personas</span>
+              <strong id="kpi-people" class="kpi-value">—</strong>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Jornada</th>
+                  <th class="col-center">Pers.</th>
+                  <th class="col-center">Horas/pers.</th>
+                  <th class="col-right">Propina c/u</th>
+                  <th class="col-right">Total grupo</th>
+                </tr>
+              </thead>
+              <tbody id="results-tbody">
+                <tr>
+                  <td colspan="5" class="empty-cell">Completa los datos y calcula el reparto.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="results-footer">
+            <strong id="distributed-summary" class="distributed-text"></strong>
+            <button type="button" id="btn-copy" class="btn btn-small" disabled>Copiar resumen</button>
+          </div>
+        </article>
+
+        <!-- Último reparto guardado -->
+        <article class="card card-alt">
+          <h2>Último reparto guardado (anterior)</h2>
+          <p id="prev-empty" class="muted-note">Todavía no hay ningún reparto guardado.</p>
+
+          <div id="prev-content" class="hidden">
+            <div class="table-wrap meta-table-wrap">
+              <table class="meta-table">
+                <thead>
+                  <tr>
+                    <th>Responsable</th>
+                    <th>Total del bote</th>
+                    <th>Fecha y hora</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td id="prev-resp">—</td>
+                    <td id="prev-total" class="bold-cell">—</td>
+                    <td id="prev-date">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Jornada</th>
+                    <th class="col-center">Pers.</th>
+                    <th class="col-center">Horas/pers.</th>
+                    <th class="col-right">Propina c/u</th>
+                    <th class="col-right">Total grupo</th>
+                  </tr>
+                </thead>
+                <tbody id="prev-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
