@@ -32,6 +32,12 @@ python main.py --web
 ```
 Por defecto escucha en el puerto `8000` (`http://127.0.0.1:8000`) y muestra la IP local para abrirlo desde móvil o tablet. Opciones disponibles: `--host`, `--port`, `--no-browser`.
 
+### Publicación estática en GitHub Pages (`docs/`)
+La carpeta `docs/` contiene la versión web estática con cálculo en el navegador y guardado local (`localStorage`) para usarla sin servidor Python.
+1. Sube la rama `main` a GitHub.
+2. En tu repositorio ve a **Settings → Pages**.
+3. En **Source** elige **Deploy from a branch**, selecciona la rama **`main`** y la carpeta **`/docs`**, y guarda.
+
 ## Pruebas
 
 ```bash

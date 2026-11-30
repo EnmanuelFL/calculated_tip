@@ -1,5 +1,24 @@
 (() => {
+  const STORAGE_KEY = "calculated_tip_last_record_v1";
+  const DEFAULT_CONFIG = {
+    responsables: ["Yesti", "Juanma", "Marianela"],
+    default_period_key: "quincenal",
+    tip_placeholder: "Ingresa el total de propina",
+    periods: [
+      { key: "quincenal", label: "Quincenal (15 días / 2 sem.)", weeks_multiplier: 2 },
+      { key: "semanal", label: "Semanal (7 días / 1 sem.)", weeks_multiplier: 1 },
+      { key: "mensual", label: "Mensual (30 días / 4 sem.)", weeks_multiplier: 4 },
+    ],
+    tiers: [
+      { weekly_hours: 40, label: "40H", default_hours: 80 },
+      { weekly_hours: 30, label: "30H", default_hours: 60 },
+      { weekly_hours: 20, label: "20H", default_hours: 40 },
+      { weekly_hours: 10, label: "10H", default_hours: 20 },
+    ],
+  };
+
   const state = {
+    useServerApi: false,
     responsable: "",
     periodKey: "quincenal",
     periods: [],
@@ -11,6 +30,7 @@
   };
 
   const el = {
+    modeBadge: document.getElementById("mode-badge"),
     errorBanner: document.getElementById("error-banner"),
     errorMessage: document.getElementById("error-message"),
     errorClose: document.getElementById("error-close"),
@@ -57,6 +77,10 @@
     el.errorMessage.textContent = "";
   }
 
+  function round2(value) {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
+  }
+
   function parseDecimalJS(raw) {
     const cleaned = String(raw || "").trim().replace(/€/g, "").replace(/\s+/g, "");
     if (!cleaned) return NaN;
@@ -72,15 +96,53 @@
     return Number.isFinite(num) ? num : NaN;
   }
 
+  function formatEurJS(value) {
+    return `${round2(value).toFixed(2).replace(".", ",")} €`;
+  }
+
+  function formatRateJS(value) {
+    return `${round2(value).toFixed(2).replace(".", ",")} €/h`;
+  }
+
   function formatHoursJS(value) {
-    const rounded = Math.round(value * 100) / 100;
+    const rounded = round2(value);
     const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/\.?0+$/, "");
     return `${text.replace(".", ",")} h`;
+  }
+
+  function formatNowEs() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
   function getPeriodMultiplier(key) {
     const found = state.periods.find((p) => p.key === key);
     return found ? found.weeks_multiplier : 2;
+  }
+
+  function getPeriodLabel(key) {
+    const found = state.periods.find((p) => p.key === key);
+    return found ? found.label : "Quincenal (15 días / 2 sem.)";
+  }
+
+  function loadLocalRecord() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.responsable ? parsed : null;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function saveLocalRecord(record) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+    } catch (_err) {
+      // Ignora si el navegador bloquea localStorage
+    }
   }
 
   function renderResponsables(responsables) {
@@ -304,6 +366,149 @@
     el.adjNote.value = "";
   }
 
+  function calculateLocal(payload) {
+    if (!DEFAULT_CONFIG.responsables.includes(payload.responsable)) {
+      throw new Error("Debes seleccionar un responsable válido (Yesti, Juanma o Marianela).");
+    }
+
+    const totalTip = parseDecimalJS(payload.total_tip);
+    if (Number.isNaN(totalTip) || totalTip <= 0) {
+      throw new Error("El campo 'Total de propina' debe ser un número mayor que 0.");
+    }
+
+    const remainingPeople = {};
+    const tierHours = {};
+    const reductionsByTier = {};
+
+    payload.tiers.forEach((t) => {
+      const count = Number(t.people_count);
+      if (!Number.isInteger(count) || count < 0) {
+        throw new Error(`La cantidad en 'Personas de ${t.label}' debe ser un entero no negativo.`);
+      }
+      remainingPeople[t.label] = count;
+      reductionsByTier[t.label] = [];
+      if (count > 0) {
+        const hrs = parseDecimalJS(t.hours_per_person);
+        if (Number.isNaN(hrs) || hrs <= 0) {
+          throw new Error(`Las horas reales para '${t.label}' deben ser mayores que 0.`);
+        }
+        tierHours[t.label] = hrs;
+      } else {
+        tierHours[t.label] = 0;
+      }
+    });
+
+    const extraGroups = [];
+    payload.adjustments.forEach((adj) => {
+      const count = Number(adj.people_count);
+      const hrs = parseDecimalJS(adj.hours);
+      if (!Number.isInteger(count) || count <= 0) {
+        throw new Error("La cantidad de personas en el ajuste debe ser al menos 1.");
+      }
+      if (Number.isNaN(hrs) || hrs <= 0) {
+        throw new Error("Las horas del ajuste deben ser mayores que 0.");
+      }
+      const note = String(adj.label || "").trim();
+
+      if (adj.mode === "reducir") {
+        const tier = String(adj.target_tier || "");
+        if (!(tier in remainingPeople) || remainingPeople[tier] === 0) {
+          throw new Error(`No hay personas disponibles en ${tier} para aplicar la reducción.`);
+        }
+        if (count > remainingPeople[tier]) {
+          throw new Error(`No puedes reducir ${count} persona(s) en ${tier}: solo quedan ${remainingPeople[tier]} disponible(s).`);
+        }
+        if (hrs > tierHours[tier]) {
+          throw new Error(`No puedes descontar ${formatHoursJS(hrs)} en ${tier} porque su jornada es de ${formatHoursJS(tierHours[tier])}.`);
+        }
+        remainingPeople[tier] -= count;
+        const effectiveHours = tierHours[tier] - hrs;
+        const noteSuffix = note ? ` · ${note}` : "";
+        reductionsByTier[tier].push({
+          label: `${tier} (-${formatHoursJS(hrs)}${noteSuffix})`,
+          people_count: count,
+          hours_per_person: effectiveHours,
+        });
+      } else {
+        extraGroups.push({
+          label: note || "Horas extra",
+          people_count: count,
+          hours_per_person: hrs,
+        });
+      }
+    });
+
+    const activeGroups = [];
+    payload.tiers.forEach((t) => {
+      if (remainingPeople[t.label] > 0) {
+        activeGroups.push({
+          label: t.label,
+          people_count: remainingPeople[t.label],
+          hours_per_person: tierHours[t.label],
+        });
+      }
+      activeGroups.push(...reductionsByTier[t.label]);
+    });
+    activeGroups.push(...extraGroups);
+
+    if (activeGroups.length === 0) {
+      throw new Error("Debes ingresar al menos una persona en alguna jornada.");
+    }
+
+    const totalPeople = activeGroups.reduce((acc, g) => acc + g.people_count, 0);
+    const totalHours = activeGroups.reduce((acc, g) => acc + g.people_count * g.hours_per_person, 0);
+    if (totalHours <= 0) {
+      throw new Error("El total de horas del equipo debe ser mayor que 0.");
+    }
+
+    const hourlyRate = totalTip / totalHours;
+    let totalDistributed = 0;
+
+    const breakdown = activeGroups.map((g) => {
+      const tipPerPerson = round2((totalTip * g.hours_per_person) / totalHours);
+      const groupTotal = round2(tipPerPerson * g.people_count);
+      totalDistributed = round2(totalDistributed + groupTotal);
+      return {
+        label: g.label,
+        people_count: g.people_count,
+        hours_per_person: formatHoursJS(g.hours_per_person),
+        tip_per_person: formatEurJS(tipPerPerson),
+        group_total_tip: formatEurJS(groupTotal),
+      };
+    });
+
+    const roundingDiff = round2(round2(totalTip) - totalDistributed);
+    const calculatedAt = formatNowEs();
+    const result = {
+      responsable: payload.responsable,
+      period_key: payload.period_key,
+      period_label: getPeriodLabel(payload.period_key),
+      formatted_total: formatEurJS(totalTip),
+      formatted_hours: formatHoursJS(totalHours),
+      formatted_rate: formatRateJS(hourlyRate),
+      total_people: totalPeople,
+      formatted_distributed: formatEurJS(totalDistributed),
+      has_rounding_diff: roundingDiff !== 0,
+      formatted_rounding_diff: formatEurJS(roundingDiff),
+      rounding_diff_positive: roundingDiff > 0,
+      calculated_at: calculatedAt,
+      breakdown,
+    };
+
+    let lastRecord = loadLocalRecord();
+    if (payload.save) {
+      lastRecord = {
+        responsable: result.responsable,
+        formatted_total: result.formatted_total,
+        fecha: calculatedAt,
+        rows: breakdown,
+      };
+      saveLocalRecord(lastRecord);
+    }
+
+    return { saved: payload.save, result, last_record: lastRecord };
+  }
+
   function populateBreakdownTable(tbody, rows) {
     tbody.replaceChildren();
     rows.forEach((item) => {
@@ -400,6 +605,17 @@
       })),
     };
 
+    if (!state.useServerApi) {
+      try {
+        const localData = calculateLocal(payload);
+        renderResult(localData);
+        renderPreviousRecord(localData.last_record);
+      } catch (err) {
+        showError(err.message || "Revisa los datos ingresados.");
+      }
+      return;
+    }
+
     try {
       const response = await fetch("/api/calculate", {
         method: "POST",
@@ -462,19 +678,31 @@
     }
   }
 
+  function applyState(data) {
+    renderResponsables(data.responsables || DEFAULT_CONFIG.responsables);
+    renderPeriods(data.periods || DEFAULT_CONFIG.periods, data.default_period_key || "quincenal");
+    el.tipInput.placeholder = data.tip_placeholder || DEFAULT_CONFIG.tip_placeholder;
+    renderTiers(data.tiers || DEFAULT_CONFIG.tiers);
+    renderAdjTierPills(data.tiers || DEFAULT_CONFIG.tiers);
+    syncModeUI();
+    renderPreviousRecord(data.last_record);
+  }
+
   async function init() {
     try {
-      const response = await fetch("/api/state");
+      const response = await fetch("api/state");
+      if (!response.ok) throw new Error("Static mode");
       const data = await response.json();
-      renderResponsables(data.responsables || []);
-      renderPeriods(data.periods || [], data.default_period_key || "quincenal");
-      el.tipInput.placeholder = data.tip_placeholder || "Ingresa el total de propina";
-      renderTiers(data.tiers || []);
-      renderAdjTierPills(data.tiers || []);
-      syncModeUI();
-      renderPreviousRecord(data.last_record);
+      state.useServerApi = true;
+      el.modeBadge.textContent = "Vista Web (Local)";
+      applyState(data);
     } catch (_err) {
-      showError("No se pudo cargar el estado inicial del servidor.");
+      state.useServerApi = false;
+      el.modeBadge.textContent = "Web Estática";
+      applyState({
+        ...DEFAULT_CONFIG,
+        last_record: loadLocalRecord(),
+      });
     }
   }
 

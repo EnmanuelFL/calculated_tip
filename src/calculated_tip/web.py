@@ -37,7 +37,7 @@ from calculated_tip.models import (
 )
 from calculated_tip.storage import TipStorage
 
-WEB_ASSETS_DIR = Path(__file__).resolve().parent / "web_assets"
+WEB_ASSETS_DIR = Path(__file__).resolve().parents[2] / "docs"
 
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -264,6 +264,9 @@ class TipWebRequestHandler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path in ("/", "/index.html"):
             self._send_file(self.assets_dir / "index.html")
+            return
+        if path in ("/styles.css", "/app.js"):
+            self._send_file(self.assets_dir / path.lstrip("/"))
             return
         if path.startswith("/static/"):
             rel = path.removeprefix("/static/")

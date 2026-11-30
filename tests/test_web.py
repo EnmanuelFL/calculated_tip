@@ -55,14 +55,18 @@ class TestTipWebServer(unittest.TestCase):
             self.assertEqual(resp.status, 200)
             self.assertIn("Calculated Tip", html)
             self.assertIn("Ingresa el total de propina", html)
+            self.assertIn('href="styles.css"', html)
+            self.assertIn('src="app.js"', html)
 
-        with urlopen(f"{self.base_url}/static/styles.css") as resp:
+        with urlopen(f"{self.base_url}/styles.css") as resp:
             self.assertEqual(resp.status, 200)
             self.assertIn("@media (max-width: 600px)", resp.read().decode("utf-8"))
 
-        with urlopen(f"{self.base_url}/static/app.js") as resp:
+        with urlopen(f"{self.base_url}/app.js") as resp:
+            js = resp.read().decode("utf-8")
             self.assertEqual(resp.status, 200)
-            self.assertIn("/api/calculate", resp.read().decode("utf-8"))
+            self.assertIn("/api/calculate", js)
+            self.assertIn("localStorage", js)
 
         with self.assertRaises(HTTPError) as ctx:
             urlopen(f"{self.base_url}/static/../web.py")
