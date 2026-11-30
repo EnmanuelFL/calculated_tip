@@ -93,6 +93,7 @@ class TipCalculatorApp:
 
         self.custom_mode_var = tk.StringVar(value="reducir")
         self.custom_tier_var = tk.StringVar(value="40H")
+        self.custom_mode_var.trace_add("write", lambda *_args: self._on_custom_mode_changed())
         self.custom_label_var = tk.StringVar(value="")
         self.custom_people_var = tk.StringVar(value="1")
         self.custom_hours_var = tk.StringVar(value="")
@@ -118,7 +119,7 @@ class TipCalculatorApp:
 
     def _configure_window(self) -> None:
         self.root.title("Calculated Tip")
-        self.root.geometry("1100x760")
+        self.root.geometry("1100x780")
         self.root.minsize(360, 520)
         self.root.configure(bg=COLORS["bg"])
 
@@ -473,31 +474,53 @@ class TipCalculatorApp:
             )
             rb.pack(side="left", padx=(0, 6))
 
+        self.custom_tier_frame = tk.Frame(card, bg=COLORS["card"])
+        self.custom_tier_frame.pack(fill="x", pady=(0, 8))
+
+        ttk.Label(self.custom_tier_frame, text="Jornada:", style="Muted.TLabel").pack(
+            side="left", padx=(0, 8)
+        )
+        self.custom_tier_buttons: list[tk.Radiobutton] = []
+        for wh in STANDARD_WEEKLY_TIERS:
+            tier_label = f"{wh}H"
+            tier_rb = tk.Radiobutton(
+                self.custom_tier_frame,
+                text=tier_label,
+                value=tier_label,
+                variable=self.custom_tier_var,
+                indicatoron=False,
+                width=5,
+                font=("Segoe UI", 9, "bold"),
+                bg="#F1F5F9",
+                fg=COLORS["text"],
+                selectcolor=COLORS["primary_soft"],
+                activebackground="#E2E8F0",
+                relief="solid",
+                bd=1,
+                padx=6,
+                pady=3,
+                cursor="hand2",
+            )
+            tier_rb.pack(side="left", padx=(0, 6))
+            self.custom_tier_buttons.append(tier_rb)
+
         self.custom_form = tk.Frame(card, bg=COLORS["card"])
         self.custom_form.pack(fill="x")
 
-        self.lbl_custom_tier = ttk.Label(self.custom_form, text="Jornada", style="Muted.TLabel")
         self.lbl_custom_people = ttk.Label(self.custom_form, text="Pers.", style="Muted.TLabel")
         self.lbl_custom_hours = ttk.Label(
             self.custom_form, text="Hrs a reducir", style="Muted.TLabel"
         )
         self.lbl_custom_note = ttk.Label(self.custom_form, text="Motivo (opc.)", style="Muted.TLabel")
 
-        self.custom_tier_combo = ttk.Combobox(
-            self.custom_form,
-            textvariable=self.custom_tier_var,
-            values=[f"{wh}H" for wh in STANDARD_WEEKLY_TIERS],
-            state="readonly",
-            width=6,
-        )
         self.custom_people_spin = ttk.Spinbox(
-            self.custom_form, from_=1, to=100, textvariable=self.custom_people_var, width=4
+            self.custom_form, from_=1, to=100, textvariable=self.custom_people_var, width=5
         )
         self.custom_hours_entry = ttk.Entry(
-            self.custom_form, textvariable=self.custom_hours_var, width=7
+            self.custom_form, textvariable=self.custom_hours_var, width=8
         )
         self.custom_note_entry = ttk.Entry(
-            self.custom_form, textvariable=self.custom_label_var, width=10
+            self.custom_form, textvariable=self.custom_label_var, width=12
         )
         self.btn_add_custom = ttk.Button(
             self.custom_form,
@@ -864,11 +887,9 @@ class TipCalculatorApp:
 
     def _relayout_custom_form(self, mode: str) -> None:
         for widget in (
-            self.lbl_custom_tier,
             self.lbl_custom_people,
             self.lbl_custom_hours,
             self.lbl_custom_note,
-            self.custom_tier_combo,
             self.custom_people_spin,
             self.custom_hours_entry,
             self.custom_note_entry,
@@ -876,42 +897,39 @@ class TipCalculatorApp:
         ):
             widget.grid_forget()
 
-        for col_idx in range(5):
+        for col_idx in range(4):
             self.custom_form.columnconfigure(col_idx, weight=0, minsize=0)
 
         if mode == "mobile":
             self.custom_form.columnconfigure(0, weight=1)
-            self.custom_form.columnconfigure(1, weight=1)
-            self.custom_form.columnconfigure(2, weight=1)
+            self.custom_form.columnconfigure(1, weight=2)
+            self.custom_form.columnconfigure(2, weight=0)
 
-            self.lbl_custom_tier.grid(row=0, column=0, sticky="w")
-            self.lbl_custom_people.grid(row=0, column=1, sticky="w", padx=4)
-            self.lbl_custom_hours.grid(row=0, column=2, sticky="w")
+            self.lbl_custom_people.grid(row=0, column=0, sticky="w")
+            self.lbl_custom_hours.grid(row=0, column=1, columnspan=2, sticky="w", padx=(6, 0))
 
-            self.custom_tier_combo.grid(row=1, column=0, sticky="ew", pady=(2, 6))
-            self.custom_people_spin.grid(row=1, column=1, sticky="ew", padx=4, pady=(2, 6))
-            self.custom_hours_entry.grid(row=1, column=2, sticky="ew", pady=(2, 6))
+            self.custom_people_spin.grid(row=1, column=0, sticky="ew", pady=(2, 6))
+            self.custom_hours_entry.grid(
+                row=1, column=1, columnspan=2, sticky="ew", padx=(6, 0), pady=(2, 6)
+            )
 
             self.lbl_custom_note.grid(row=2, column=0, columnspan=2, sticky="w")
             self.custom_note_entry.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(2, 0))
             self.btn_add_custom.grid(row=3, column=2, sticky="ew", padx=(6, 0), pady=(2, 0))
         else:
             self.custom_form.columnconfigure(0, weight=0)
-            self.custom_form.columnconfigure(1, weight=0)
-            self.custom_form.columnconfigure(2, weight=1)
-            self.custom_form.columnconfigure(3, weight=2)
-            self.custom_form.columnconfigure(4, weight=0)
+            self.custom_form.columnconfigure(1, weight=1)
+            self.custom_form.columnconfigure(2, weight=2)
+            self.custom_form.columnconfigure(3, weight=0)
 
-            self.lbl_custom_tier.grid(row=0, column=0, sticky="w")
-            self.lbl_custom_people.grid(row=0, column=1, sticky="w", padx=4)
-            self.lbl_custom_hours.grid(row=0, column=2, sticky="w")
-            self.lbl_custom_note.grid(row=0, column=3, sticky="w", padx=(4, 0))
+            self.lbl_custom_people.grid(row=0, column=0, sticky="w")
+            self.lbl_custom_hours.grid(row=0, column=1, sticky="w", padx=(6, 0))
+            self.lbl_custom_note.grid(row=0, column=2, sticky="w", padx=(6, 0))
 
-            self.custom_tier_combo.grid(row=1, column=0, sticky="ew", pady=(2, 0))
-            self.custom_people_spin.grid(row=1, column=1, sticky="ew", padx=4, pady=(2, 0))
-            self.custom_hours_entry.grid(row=1, column=2, sticky="ew", pady=(2, 0))
-            self.custom_note_entry.grid(row=1, column=3, sticky="ew", padx=(4, 0), pady=(2, 0))
-            self.btn_add_custom.grid(row=1, column=4, padx=(6, 0), pady=(2, 0))
+            self.custom_people_spin.grid(row=1, column=0, sticky="ew", pady=(2, 0))
+            self.custom_hours_entry.grid(row=1, column=1, sticky="ew", padx=(6, 0), pady=(2, 0))
+            self.custom_note_entry.grid(row=1, column=2, sticky="ew", padx=(6, 0), pady=(2, 0))
+            self.btn_add_custom.grid(row=1, column=3, padx=(6, 0), pady=(2, 0))
 
     def _relayout_kpis(self, mode: str) -> None:
         for box in self.kpi_boxes:
@@ -1169,15 +1187,18 @@ class TipCalculatorApp:
         row.total_hours_var.set(format_hours(total))
 
     def _on_custom_mode_changed(self) -> None:
+        if not hasattr(self, "custom_tier_frame"):
+            return
         is_reduce = self.custom_mode_var.get() == "reducir"
         if is_reduce:
             self.lbl_custom_hours.configure(text="Hrs a reducir")
             self.btn_add_custom.configure(text="+ Aplicar")
-            self.custom_tier_combo.configure(state="readonly")
+            if not self.custom_tier_frame.winfo_manager():
+                self.custom_tier_frame.pack(fill="x", pady=(0, 8), before=self.custom_form)
         else:
             self.lbl_custom_hours.configure(text="Horas extra")
             self.btn_add_custom.configure(text="+ Añadir")
-            self.custom_tier_combo.configure(state="disabled")
+            self.custom_tier_frame.pack_forget()
 
     def _collect_base_tier_groups(self) -> list[EmployeeGroupInput]:
         groups: list[EmployeeGroupInput] = []

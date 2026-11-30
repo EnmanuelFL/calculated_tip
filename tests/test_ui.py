@@ -221,6 +221,27 @@ class TestTipCalculatorUI(unittest.TestCase):
         scrolled_label = str(app.results_tree.set(adj_item, "grupo"))
         self.assertTrue(scrolled_label.startswith("0H (-3 h"))
 
+    def test_switching_to_reduce_allows_changing_tier_with_one_click(self) -> None:
+        app = TipCalculatorApp(self.root, storage=TipStorage(self.storage_path))
+        app._tier_rows[30].people_var.set("2")
+
+        app.custom_mode_var.set("sumar")
+        self.root.update_idletasks()
+        self.assertEqual(app.custom_tier_frame.winfo_manager(), "")
+
+        app.custom_mode_var.set("reducir")
+        self.root.update_idletasks()
+        self.assertNotEqual(app.custom_tier_frame.winfo_manager(), "")
+
+        # Clic en el botón de 30H
+        app.custom_tier_buttons[1].invoke()
+        self.assertEqual(app.custom_tier_var.get(), "30H")
+
+        app.custom_people_var.set("1")
+        app.custom_hours_var.set("10")
+        app._add_custom_entry()
+        self.assertEqual(app.custom_listbox.get(0), "30H: -10 h × 1 pers.")
+
 
 if __name__ == "__main__":
     unittest.main()
