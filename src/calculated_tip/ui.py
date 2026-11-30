@@ -5,6 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 import sys
 import tkinter as tk
+from tkinter import font as tkfont
 from tkinter import messagebox, ttk
 
 from calculated_tip.calculator import (
@@ -82,6 +83,9 @@ class TipCalculatorApp:
         self._syncing_hours = False
         self._layout_mode: str = ""
         self._last_canvas_width: int = 0
+        self._tree_marquee_state: dict[ttk.Treeview, dict[str, dict[str, int | str]]] = {}
+        self._marquee_after_id: str | None = None
+        self._tree_measure_font = tkfont.Font(family="Segoe UI", size=9)
 
         self.responsable_var = tk.StringVar(value="")
         self.tip_var = tk.StringVar(value="")
@@ -612,11 +616,11 @@ class TipCalculatorApp:
         self.results_tree.heading("por_persona", text="Propina c/u")
         self.results_tree.heading("subtotal", text="Total grupo")
 
-        self.results_tree.column("grupo", width=105, minwidth=50, anchor="w", stretch=False)
-        self.results_tree.column("personas", width=46, minwidth=34, anchor="center", stretch=False)
-        self.results_tree.column("horas", width=80, minwidth=50, anchor="center", stretch=False)
-        self.results_tree.column("por_persona", width=90, minwidth=56, anchor="e", stretch=False)
-        self.results_tree.column("subtotal", width=90, minwidth=56, anchor="e", stretch=False)
+        self.results_tree.column("grupo", width=185, minwidth=68, anchor="w", stretch=False)
+        self.results_tree.column("personas", width=44, minwidth=34, anchor="center", stretch=False)
+        self.results_tree.column("horas", width=72, minwidth=50, anchor="center", stretch=False)
+        self.results_tree.column("por_persona", width=80, minwidth=56, anchor="e", stretch=False)
+        self.results_tree.column("subtotal", width=82, minwidth=56, anchor="e", stretch=False)
         self.results_tree.pack(fill="both", expand=True)
 
         bottom = tk.Frame(card, bg=COLORS["card"])
@@ -716,11 +720,11 @@ class TipCalculatorApp:
         self.prev_tree.heading("por_persona", text="Propina c/u")
         self.prev_tree.heading("subtotal", text="Total grupo")
 
-        self.prev_tree.column("jornada", width=105, minwidth=50, anchor="w", stretch=False)
-        self.prev_tree.column("personas", width=46, minwidth=34, anchor="center", stretch=False)
-        self.prev_tree.column("horas", width=80, minwidth=50, anchor="center", stretch=False)
-        self.prev_tree.column("por_persona", width=90, minwidth=56, anchor="e", stretch=False)
-        self.prev_tree.column("subtotal", width=90, minwidth=56, anchor="e", stretch=False)
+        self.prev_tree.column("jornada", width=185, minwidth=68, anchor="w", stretch=False)
+        self.prev_tree.column("personas", width=44, minwidth=34, anchor="center", stretch=False)
+        self.prev_tree.column("horas", width=72, minwidth=50, anchor="center", stretch=False)
+        self.prev_tree.column("por_persona", width=80, minwidth=56, anchor="e", stretch=False)
+        self.prev_tree.column("subtotal", width=82, minwidth=56, anchor="e", stretch=False)
         self.prev_tree.pack(fill="x")
 
     # --- Lógica responsive y scroll ---
@@ -954,19 +958,119 @@ class TipCalculatorApp:
 
     def _resize_tree_columns(self, window_width: int, mode: str) -> None:
         available = max(window_width // 2 - 84, 260) if mode == "desktop" else max(window_width - 76, 244)
-        ratios = {
-            "grupo": 0.25,
-            "jornada": 0.25,
-            "personas": 0.12,
-            "horas": 0.19,
-            "por_persona": 0.22,
-            "subtotal": 0.22,
+        base_ratios = {
+            "personas": 0.09,
+            "horas": 0.15,
+            "por_persona": 0.17,
+            "subtotal": 0.18,
         }
+        first_min_ratio = 0.41
         for tree, first_col in ((self.results_tree, "grupo"), (self.prev_tree, "jornada")):
-            tree.column(first_col, width=max(int(available * ratios[first_col]), 52))
-            for col in ("personas", "horas", "por_persona", "subtotal"):
-                tree.column(col, width=max(int(available * ratios[col]), 34))
+            other_widths = {
+                col: max(int(available * ratio), 34)
+                for col, ratio in base_ratios.items()
+            }
+            first_width = max(available - sum(other_widths.values()), int(available * first_min_ratio), 68)
+
+            # Si alguna etiqueta excede ligeramente, cede margen hasta un máximo seguro
+            labels = [
+                str(state["full"])
+                for state in self._tree_marquee_state.get(tree, {}).values()
+            ]
+            if labels:
+                needed = max(self._tree_measure_font.measure(txt) + 16 for txt in labels)
+                max_first = int(available * 0.48)
+                if needed > first_width and available >= 360:
+                    first_width = min(needed, max_first)
+                    remaining = max(available - first_width, 160)
+                    total_other_ratio = sum(base_ratios.values())
+                    for col, ratio in base_ratios.items():
+                        other_widths[col] = max(int(remaining * (ratio / total_other_ratio)), 34)
+
+            tree.column(first_col, width=first_width)
+            for col, col_w in other_widths.items():
+                tree.column(col, width=col_w)
             tree.configure(displaycolumns="#all")
+
+            # Si ahora cabe completo tras ampliar la ventana, restaura el texto íntegro
+            for item_id, state in self._tree_marquee_state.get(tree, {}).items():
+                full_text = str(state["full"])
+                if self._tree_label_fits(full_text, first_width):
+                    state["offset"] = 0
+                    state["pause"] = 10
+                    if tree.exists(item_id):
+                        tree.set(item_id, first_col, full_text)
+
+        self._ensure_marquee_loop()
+
+    def _tree_label_fits(self, text: str, col_width: int) -> bool:
+        return self._tree_measure_font.measure(text) <= max(col_width - 14, 24)
+
+    def _register_tree_labels(self, tree: ttk.Treeview, first_col: str) -> None:
+        state_map: dict[str, dict[str, int | str]] = {}
+        for item_id in tree.get_children():
+            values = tree.item(item_id, "values")
+            if values:
+                state_map[item_id] = {"full": str(values[0]), "offset": 0, "pause": 10}
+        self._tree_marquee_state[tree] = state_map
+
+        width = self._last_canvas_width or max(self.root.winfo_width(), 1080)
+        mode = self._layout_mode or "desktop"
+        self._resize_tree_columns(width, mode)
+        self._ensure_marquee_loop()
+
+    def _ensure_marquee_loop(self) -> None:
+        if self._marquee_after_id is not None:
+            return
+        if any(self._tree_marquee_state.values()):
+            self._marquee_after_id = self.root.after(180, self._tick_tree_marquee)
+
+    def _tick_tree_marquee(self) -> None:
+        self._marquee_after_id = None
+        try:
+            if not self.root.winfo_exists():
+                return
+        except tk.TclError:
+            return
+
+        has_overflow = False
+        separator = "   •   "
+        for tree, first_col in ((self.results_tree, "grupo"), (self.prev_tree, "jornada")):
+            state_map = self._tree_marquee_state.get(tree)
+            if not state_map:
+                continue
+            col_width = int(tree.column(first_col, "width"))
+            for item_id in tree.get_children():
+                state = state_map.get(item_id)
+                if not state:
+                    continue
+                full_text = str(state["full"])
+                if self._tree_label_fits(full_text, col_width):
+                    if str(tree.set(item_id, first_col)) != full_text:
+                        tree.set(item_id, first_col, full_text)
+                    state["offset"] = 0
+                    state["pause"] = 10
+                    continue
+
+                has_overflow = True
+                pause = int(state["pause"])
+                if pause > 0:
+                    state["pause"] = pause - 1
+                    continue
+
+                loop_text = f"{full_text}{separator}{full_text}"
+                offset = int(state["offset"]) + 1
+                cycle_len = len(full_text) + len(separator)
+                if offset >= cycle_len:
+                    state["offset"] = 0
+                    state["pause"] = 10
+                    tree.set(item_id, first_col, full_text)
+                else:
+                    state["offset"] = offset
+                    tree.set(item_id, first_col, loop_text[offset:])
+
+        if has_overflow:
+            self._marquee_after_id = self.root.after(180, self._tick_tree_marquee)
 
     # --- Eventos e interacción ---
 
@@ -1132,12 +1236,12 @@ class TipCalculatorApp:
         note_text = f" ({entry.label})" if entry.label else ""
         if entry.mode == "reducir":
             display = (
-                f"[-] {entry.target_tier}: -{format_hours(entry.hours)} × "
+                f"{entry.target_tier}: -{format_hours(entry.hours)} × "
                 f"{entry.people_count} pers.{note_text}"
             )
         else:
             sum_name = entry.label or "Horas extra"
-            display = f"[+] {sum_name}: +{format_hours(entry.hours)} × {entry.people_count} pers."
+            display = f"{sum_name}: +{format_hours(entry.hours)} × {entry.people_count} pers."
 
         self.custom_listbox.insert(tk.END, display)
         last_idx = self.custom_listbox.size() - 1
@@ -1221,6 +1325,8 @@ class TipCalculatorApp:
                 ),
             )
 
+        self._register_tree_labels(self.results_tree, "grupo")
+
         dist_text = f"Total repartido: {format_eur(result.total_distributed)}"
         if result.rounding_difference != Decimal("0.00"):
             sign = "+" if result.rounding_difference > 0 else ""
@@ -1258,6 +1364,7 @@ class TipCalculatorApp:
             self.prev_tree.insert("", tk.END, values=row_values)
 
         self.prev_details_frame.pack(fill="x")
+        self._register_tree_labels(self.prev_tree, "jornada")
 
     def _copy_current_summary(self) -> None:
         if self._last_result is None:
