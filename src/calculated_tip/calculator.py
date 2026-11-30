@@ -108,12 +108,8 @@ def format_hours(hours: Decimal) -> str:
 
 
 def format_hourly_rate(rate: Decimal) -> str:
-    """Formatea el valor por hora trabajada mostrando 2 a 4 decimales según precisión."""
-    rounded_4 = rate.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
-    rounded_2 = rate.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    if rounded_4 == rounded_2:
-        return f"{format_decimal_es(rounded_2, decimals=2)} €/h"
-    return f"{format_decimal_es(rounded_4, decimals=4, trim_trailing_zeros=True)} €/h"
+    """Formatea el valor por hora trabajada con 2 decimales."""
+    return f"{format_decimal_es(rate, decimals=2)} €/h"
 
 
 def build_summary_text(breakdown: tuple[GroupTipResult, ...]) -> str:

@@ -121,6 +121,8 @@ class TestTipCalculator(unittest.TestCase):
         self.assertEqual(default_period_hours(20, "mensual"), Decimal("80"))
         self.assertEqual(format_eur(Decimal("30.00"), trim_zero_cents=True), "30 €")
         self.assertEqual(format_eur(Decimal("30.50"), trim_zero_cents=True), "30,50 €")
+        self.assertEqual(format_hourly_rate(Decimal("1.136363")), "1,14 €/h")
+        self.assertEqual(format_hourly_rate(Decimal("0.75")), "0,75 €/h")
 
     def test_parse_saved_breakdown_rows_structured_and_legacy(self) -> None:
         legacy = SavedTipRecord(
