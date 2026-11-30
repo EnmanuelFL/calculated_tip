@@ -4,9 +4,11 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 import sys
+import threading
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import messagebox, ttk
+import webbrowser
 
 from calculated_tip.calculator import (
     ValidationError,
@@ -34,6 +36,7 @@ from calculated_tip.models import (
     TipCalculationResult,
 )
 from calculated_tip.storage import TipStorage
+from calculated_tip.web import create_web_server, get_local_ip
 
 COLORS = {
     "bg": "#F1F5F9",
@@ -86,6 +89,10 @@ class TipCalculatorApp:
         self._tree_marquee_state: dict[ttk.Treeview, dict[str, dict[str, int | str]]] = {}
         self._marquee_after_id: str | None = None
         self._tree_measure_font = tkfont.Font(family="Segoe UI", size=9)
+        self._web_server = None
+        self._web_thread: threading.Thread | None = None
+        self._web_url: str = ""
+        self._web_lan_url: str = ""
 
         self.responsable_var = tk.StringVar(value="")
         self.tip_var = tk.StringVar(value="")
@@ -122,6 +129,7 @@ class TipCalculatorApp:
         self.root.geometry("1100x780")
         self.root.minsize(360, 520)
         self.root.configure(bg=COLORS["bg"])
+        self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
     def _configure_styles(self) -> None:
         style = ttk.Style(self.root)
@@ -239,13 +247,27 @@ class TipCalculatorApp:
         # Cabecera principal (limpia sin los textos eliminados)
         header = tk.Frame(self.outer, bg=COLORS["bg"])
         header.pack(fill="x", pady=(0, 10))
+        header.columnconfigure(0, weight=1)
 
-        ttk.Label(header, text="Calculated Tip", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(
-            header,
+        header_text = tk.Frame(header, bg=COLORS["bg"])
+        header_text.grid(row=0, column=0, sticky="w")
+
+        ttk.Label(header_text, text="Calculated Tip", style="Title.TLabel").pack(anchor="w")
+        self.header_subtitle_label = ttk.Label(
+            header_text,
             text="Gestión rápida y proporcional por horas trabajadas",
             style="Subtitle.TLabel",
-        ).pack(anchor="w", pady=(2, 0))
+        )
+        self.header_subtitle_label.pack(anchor="w", pady=(2, 0))
+
+        self.web_btn = ttk.Button(
+            header,
+            text="Abrir vista Web",
+            style="Small.TButton",
+            command=self.open_web_view,
+        )
+        self.web_btn.grid(row=0, column=1, sticky="e", padx=(8, 0))
+        self.header_frame = header
 
         # Contenedor adaptable (2 columnas en escritorio, 1 columna en tablet/móvil)
         self.columns = tk.Frame(self.outer, bg=COLORS["bg"])
@@ -797,10 +819,17 @@ class TipCalculatorApp:
         wrap_w = max((width // 2 - 70) if mode == "desktop" else (width - 60), 240)
         self.custom_title_label.configure(wraplength=wrap_w)
         self.custom_subtitle_label.configure(wraplength=wrap_w)
+        self.header_subtitle_label.configure(wraplength=max(width - 40, 220))
 
         if mode == self._layout_mode:
             return
         self._layout_mode = mode
+
+        self.web_btn.grid_forget()
+        if mode == "mobile":
+            self.web_btn.grid(row=1, column=0, sticky="w", pady=(6, 0), padx=0)
+        else:
+            self.web_btn.grid(row=0, column=1, sticky="e", padx=(8, 0), pady=0)
 
         # Reorganiza columnas principales
         self.left_col.grid_forget()
@@ -1275,6 +1304,45 @@ class TipCalculatorApp:
         self.custom_people_var.set("1")
         self.custom_hours_var.set("")
 
+    def open_web_view(self, open_browser: bool = True, show_info: bool = True) -> str:
+        """Inicia el servidor web local en segundo plano y abre la vista web responsive."""
+        if self._web_server is None:
+            try:
+                server = create_web_server(host="0.0.0.0", port=8000, storage=self.storage)
+            except OSError:
+                server = create_web_server(host="0.0.0.0", port=0, storage=self.storage)
+
+            self._web_server = server
+            port = server.server_address[1]
+            self._web_url = f"http://127.0.0.1:{port}"
+            lan_ip = get_local_ip()
+            self._web_lan_url = f"http://{lan_ip}:{port}" if lan_ip != "127.0.0.1" else self._web_url
+
+            self._web_thread = threading.Thread(target=server.serve_forever, daemon=True)
+            self._web_thread.start()
+            self.web_btn.configure(text="Vista Web activa")
+
+        if open_browser:
+            webbrowser.open(self._web_url)
+
+        if show_info:
+            msg = f"Vista Web activa en este equipo:\n{self._web_url}"
+            if self._web_lan_url != self._web_url:
+                msg += f"\n\nMóvil / Tablet (misma red Wi-Fi):\n{self._web_lan_url}"
+            messagebox.showinfo("Vista Web", msg, parent=self.root)
+
+        return self._web_url
+
+    def _on_close(self) -> None:
+        if self._web_server is not None:
+            try:
+                self._web_server.shutdown()
+                self._web_server.server_close()
+            except Exception:
+                pass
+            self._web_server = None
+        self.root.destroy()
+
     def _remove_selected_custom(self) -> None:
         if not self._custom_entries:
             self.btn_remove_custom.configure(state="disabled")
@@ -1424,6 +1492,45 @@ class TipCalculatorApp:
         self.custom_label_var.set("")
         self.custom_people_var.set("1")
         self.custom_hours_var.set("")
+
+    def open_web_view(self, open_browser: bool = True, show_info: bool = True) -> str:
+        """Inicia el servidor web local en segundo plano y abre la vista web responsive."""
+        if self._web_server is None:
+            try:
+                server = create_web_server(host="0.0.0.0", port=8000, storage=self.storage)
+            except OSError:
+                server = create_web_server(host="0.0.0.0", port=0, storage=self.storage)
+
+            self._web_server = server
+            port = server.server_address[1]
+            self._web_url = f"http://127.0.0.1:{port}"
+            lan_ip = get_local_ip()
+            self._web_lan_url = f"http://{lan_ip}:{port}" if lan_ip != "127.0.0.1" else self._web_url
+
+            self._web_thread = threading.Thread(target=server.serve_forever, daemon=True)
+            self._web_thread.start()
+            self.web_btn.configure(text="Vista Web activa")
+
+        if open_browser:
+            webbrowser.open(self._web_url)
+
+        if show_info:
+            msg = f"Vista Web activa en este equipo:\n{self._web_url}"
+            if self._web_lan_url != self._web_url:
+                msg += f"\n\nMóvil / Tablet (misma red Wi-Fi):\n{self._web_lan_url}"
+            messagebox.showinfo("Vista Web", msg, parent=self.root)
+
+        return self._web_url
+
+    def _on_close(self) -> None:
+        if self._web_server is not None:
+            try:
+                self._web_server.shutdown()
+                self._web_server.server_close()
+            except Exception:
+                pass
+            self._web_server = None
+        self.root.destroy()
 
 
 def _enable_high_dpi() -> None:
