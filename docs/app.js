@@ -78,7 +78,8 @@
   }
 
   function round2(value) {
-    return Math.round((value + Number.EPSILON) * 100) / 100;
+    const rounded = Math.sign(value) * Math.round(Math.abs(value) * 100 + 1e-9) / 100;
+    return Object.is(rounded, -0) ? 0 : rounded;
   }
 
   function parseDecimalJS(raw) {
@@ -331,7 +332,8 @@
 
     if (state.customMode === "reducir") {
       const target = state.tiers.find((t) => t.label === state.customTier);
-      const targetPeople = target ? Number(target.peopleInput.value || 0) : 0;
+      const rawTargetPeople = target ? Number(target.peopleInput.value || 0) : 0;
+      const targetPeople = Number.isInteger(rawTargetPeople) && rawTargetPeople >= 0 ? rawTargetPeople : 0;
       const alreadyReduced = state.adjustments
         .filter((a) => a.mode === "reducir" && a.target_tier === state.customTier)
         .reduce((acc, a) => acc + a.people_count, 0);
@@ -342,7 +344,11 @@
         );
         return;
       }
-      const baseHours = target ? parseDecimalJS(target.hoursInput.value) : 0;
+      const baseHours = target ? parseDecimalJS(target.hoursInput.value) : NaN;
+      if (Number.isNaN(baseHours) || baseHours <= 0) {
+        showError(`Las horas de la jornada ${state.customTier} no son válidas.`);
+        return;
+      }
       if (hoursVal > baseHours) {
         showError(
           `No puedes descontar ${formatHoursJS(hoursVal)} en ${state.customTier} porque su jornada es de ${formatHoursJS(baseHours)}.`
@@ -617,7 +623,7 @@
     }
 
     try {
-      const response = await fetch("/api/calculate", {
+      const response = await fetch("api/calculate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

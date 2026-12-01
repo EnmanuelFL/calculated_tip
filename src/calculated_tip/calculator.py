@@ -225,6 +225,10 @@ def calculate_tips(
     if total_tip <= Decimal("0"):
         raise ValidationError("El total de propina debe ser mayor que 0 €.")
 
+    normalized_tip = total_tip.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if normalized_tip <= Decimal("0.00"):
+        raise ValidationError("El total de propina debe ser al menos 0,01 €.")
+
     period = get_period_option(period_key)
 
     active_groups: list[EmployeeGroupInput] = []
@@ -256,13 +260,13 @@ def calculate_tips(
     if total_hours <= Decimal("0"):
         raise ValidationError("El total de horas del equipo debe ser mayor que 0.")
 
-    hourly_rate = total_tip / total_hours
+    hourly_rate = normalized_tip / total_hours
 
     breakdown_list: list[GroupTipResult] = []
     total_distributed = Decimal("0.00")
 
     for group in active_groups:
-        exact_per_person = (total_tip * group.hours_per_person) / total_hours
+        exact_per_person = (normalized_tip * group.hours_per_person) / total_hours
         tip_per_person = exact_per_person.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         group_total_tip = (tip_per_person * Decimal(group.people_count)).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
@@ -284,7 +288,7 @@ def calculate_tips(
         total_distributed += group_total_tip
 
     breakdown = tuple(breakdown_list)
-    rounding_difference = (total_tip.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) - total_distributed).quantize(
+    rounding_difference = (normalized_tip - total_distributed).quantize(
         Decimal("0.01"), rounding=ROUND_HALF_UP
     )
     timestamp = calculated_at or datetime.now()
@@ -292,7 +296,7 @@ def calculate_tips(
 
     return TipCalculationResult(
         responsable=responsable_clean,
-        total_tip=total_tip.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
+        total_tip=normalized_tip,
         period_key=period.key,
         period_label=period.label,
         total_people=total_people,

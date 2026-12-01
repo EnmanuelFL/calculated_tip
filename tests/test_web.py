@@ -65,7 +65,7 @@ class TestTipWebServer(unittest.TestCase):
         with urlopen(f"{self.base_url}/app.js") as resp:
             js = resp.read().decode("utf-8")
             self.assertEqual(resp.status, 200)
-            self.assertIn("/api/calculate", js)
+            self.assertIn("api/calculate", js)
             self.assertIn("localStorage", js)
 
         with self.assertRaises(HTTPError) as ctx:

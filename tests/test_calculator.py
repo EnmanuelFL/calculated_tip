@@ -190,6 +190,16 @@ class TestTipCalculator(unittest.TestCase):
                 [HourAdjustmentInput(mode="reducir", target_tier="40H", people_count=1, hours=Decimal("90"))],
             )
 
+    def test_total_tip_normalized_to_cents_before_division(self) -> None:
+        groups = [EmployeeGroupInput("40H", people_count=2, hours_per_person=Decimal("80"), weekly_hours=40)]
+        result = calculate_tips(Decimal("100.999"), groups, responsable="Juanma")
+        self.assertEqual(result.total_tip, Decimal("101.00"))
+        self.assertEqual(result.breakdown[0].tip_per_person, Decimal("50.50"))
+        self.assertEqual(result.rounding_difference, Decimal("0.00"))
+
+        with self.assertRaises(ValidationError):
+            calculate_tips(Decimal("0.001"), groups, responsable="Juanma")
+
 
 if __name__ == "__main__":
     unittest.main()
