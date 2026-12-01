@@ -1,0 +1,24 @@
+{
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/index.html"
+        ],
+        "createdAt": "2026-12-01T09:41:56.443Z",
+        "reason": "user confirmed: selected challenger-exposure (operate-b-exposure-record-zone-sheets, #F2F1EC ground) in concept-seed reroll 1 (seed:15b4388148e76db7)"
+      }
+    ]
+  }
+}

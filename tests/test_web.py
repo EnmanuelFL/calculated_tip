@@ -68,9 +68,18 @@ class TestTipWebServer(unittest.TestCase):
             self.assertIn("api/calculate", js)
             self.assertIn("localStorage", js)
 
+        with urlopen(f"{self.base_url}/fonts/antonio-latin.woff2") as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.headers.get("Content-Type"), "font/woff2")
+            self.assertGreater(len(resp.read()), 0)
+
         with self.assertRaises(HTTPError) as ctx:
             urlopen(f"{self.base_url}/static/../web.py")
         self.assertEqual(ctx.exception.code, 403)
+
+        with self.assertRaises(HTTPError) as ctx_font:
+            urlopen(f"{self.base_url}/fonts/../../web.py")
+        self.assertEqual(ctx_font.exception.code, 403)
 
     def test_state_and_calculate_save_and_preview_with_reduction(self) -> None:
         status, state = self._get_json("/api/state")

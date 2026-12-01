@@ -45,6 +45,8 @@ CONTENT_TYPES = {
     ".js": "application/javascript; charset=utf-8",
     ".json": "application/json; charset=utf-8",
     ".svg": "image/svg+xml",
+    ".woff2": "font/woff2",
+    ".woff": "font/woff",
 }
 
 
@@ -268,8 +270,8 @@ class TipWebRequestHandler(BaseHTTPRequestHandler):
         if path in ("/styles.css", "/app.js"):
             self._send_file(self.assets_dir / path.lstrip("/"))
             return
-        if path.startswith("/static/"):
-            rel = path.removeprefix("/static/")
+        if path.startswith("/static/") or path.startswith("/fonts/"):
+            rel = path.removeprefix("/static/").lstrip("/")
             self._send_file(self.assets_dir / rel)
             return
         if path == "/api/state":

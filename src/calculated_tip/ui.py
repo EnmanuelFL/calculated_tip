@@ -39,22 +39,24 @@ from calculated_tip.storage import TipStorage
 from calculated_tip.web import create_web_server, get_local_ip
 
 COLORS = {
-    "bg": "#F1F5F9",
+    "bg": "#F2F1EC",
     "card": "#FFFFFF",
-    "card_alt": "#F8FAFC",
-    "table_header": "#E2E8F0",
-    "border": "#CBD5E1",
-    "primary": "#0F766E",
-    "primary_hover": "#0D5E58",
-    "primary_soft": "#CCFBF1",
-    "text": "#0F172A",
-    "muted": "#64748B",
-    "placeholder": "#94A3B8",
-    "success_bg": "#DCFCE7",
-    "success_fg": "#166534",
+    "card_alt": "#ECEAE3",
+    "table_header": "#E2DFD5",
+    "border": "#C9C6BC",
+    "primary": "#B81D65",
+    "primary_hover": "#981552",
+    "primary_soft": "#FDF2F7",
+    "text": "#141413",
+    "muted": "#4A4842",
+    "placeholder": "#5C5952",
+    "success_bg": "#E6F4EA",
+    "success_fg": "#14532D",
     "warn_bg": "#FEF3C7",
-    "warn_fg": "#92400E",
+    "warn_fg": "#78350F",
 }
+
+ZONE_RAMP_COLORS = ("#141413", "#3D3B36", "#6E6B63", "#A39F95", "#D8D5CC", "#B81D65")
 
 DESKTOP_MIN_WIDTH = 880
 TABLET_MIN_WIDTH = 580
@@ -179,16 +181,16 @@ class TipCalculatorApp:
         )
         style.configure(
             "Secondary.TButton",
-            background="#E2E8F0",
+            background=COLORS["table_header"],
             foreground=COLORS["text"],
             font=("Segoe UI", 10),
             padding=(12, 8),
             borderwidth=0,
         )
-        style.map("Secondary.TButton", background=[("active", "#CBD5E1")])
+        style.map("Secondary.TButton", background=[("active", COLORS["border"])])
         style.configure(
             "Small.TButton",
-            background="#E2E8F0",
+            background=COLORS["table_header"],
             foreground=COLORS["text"],
             font=("Segoe UI", 9),
             padding=(8, 4),
@@ -220,6 +222,12 @@ class TipCalculatorApp:
         )
 
     def _build_layout(self) -> None:
+        zone_bar = tk.Frame(self.root, bg=COLORS["bg"], height=5)
+        zone_bar.pack(side="top", fill="x")
+        for idx, stop_color in enumerate(ZONE_RAMP_COLORS):
+            zone_bar.columnconfigure(idx, weight=1)
+            tk.Frame(zone_bar, bg=stop_color, height=5).grid(row=0, column=idx, sticky="nsew")
+
         container = tk.Frame(self.root, bg=COLORS["bg"])
         container.pack(fill="both", expand=True)
         container.rowconfigure(0, weight=1)
@@ -308,10 +316,10 @@ class TipCalculatorApp:
                 indicatoron=False,
                 width=10,
                 font=("Segoe UI", 9, "bold"),
-                bg="#F1F5F9",
+                bg=COLORS["bg"],
                 fg=COLORS["text"],
                 selectcolor=COLORS["primary_soft"],
-                activebackground="#E2E8F0",
+                activebackground=COLORS["table_header"],
                 relief="solid",
                 bd=1,
                 padx=6,
@@ -484,10 +492,10 @@ class TipCalculatorApp:
                 command=self._on_custom_mode_changed,
                 indicatoron=False,
                 font=("Segoe UI", 9, "bold"),
-                bg="#F1F5F9",
+                bg=COLORS["bg"],
                 fg=COLORS["text"],
                 selectcolor=COLORS["primary_soft"],
-                activebackground="#E2E8F0",
+                activebackground=COLORS["table_header"],
                 relief="solid",
                 bd=1,
                 padx=8,
@@ -513,10 +521,10 @@ class TipCalculatorApp:
                 indicatoron=False,
                 width=5,
                 font=("Segoe UI", 9, "bold"),
-                bg="#F1F5F9",
+                bg=COLORS["bg"],
                 fg=COLORS["text"],
                 selectcolor=COLORS["primary_soft"],
-                activebackground="#E2E8F0",
+                activebackground=COLORS["table_header"],
                 relief="solid",
                 bd=1,
                 padx=6,
@@ -558,7 +566,7 @@ class TipCalculatorApp:
             list_frame,
             height=2,
             font=("Segoe UI", 9),
-            bg="#F8FAFC",
+            bg=COLORS["card_alt"],
             fg=COLORS["text"],
             selectbackground=COLORS["primary"],
             selectforeground="#FFFFFF",
@@ -636,7 +644,7 @@ class TipCalculatorApp:
             box = tk.Frame(
                 self.kpi_grid,
                 bg=COLORS["card_alt"],
-                highlightbackground="#E2E8F0",
+                highlightbackground=COLORS["border"],
                 highlightthickness=1,
                 padx=8,
                 pady=6,

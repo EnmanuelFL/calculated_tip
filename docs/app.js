@@ -40,6 +40,7 @@
     tiersBody: document.getElementById("tiers-body"),
     btnResetHours: document.getElementById("btn-reset-hours"),
     modeButtons: Array.from(document.querySelectorAll(".mode-pills .pill-btn")),
+    adjDetails: document.getElementById("adj-details"),
     adjTierRow: document.getElementById("adj-tier-row"),
     adjTierPills: document.getElementById("adj-tier-pills"),
     adjPeople: document.getElementById("adj-people"),
@@ -51,6 +52,7 @@
     btnSave: document.getElementById("btn-save"),
     btnPreview: document.getElementById("btn-preview"),
     btnClear: document.getElementById("btn-clear"),
+    resultsSheet: document.getElementById("results-sheet"),
     statusBadge: document.getElementById("status-badge"),
     kpiTotal: document.getElementById("kpi-total"),
     kpiHours: document.getElementById("kpi-hours"),
@@ -290,7 +292,7 @@
     el.adjList.replaceChildren();
     state.adjustments.forEach((adj, idx) => {
       const li = document.createElement("li");
-      li.className = "adj-item";
+      li.className = `adj-item${adj.mode === "reducir" ? " adj-reduce" : ""}`;
 
       const span = document.createElement("span");
       const noteText = adj.label ? ` (${adj.label})` : "";
@@ -366,6 +368,9 @@
       target_tier: state.customMode === "reducir" ? state.customTier : null,
     });
 
+    if (el.adjDetails) {
+      el.adjDetails.open = true;
+    }
     renderAdjustments();
     el.adjPeople.value = "1";
     el.adjHours.value = "";
@@ -572,6 +577,12 @@
     }
 
     el.btnCopy.disabled = false;
+
+    if (el.resultsSheet) {
+      el.resultsSheet.classList.remove("is-exposed");
+      void el.resultsSheet.offsetWidth;
+      el.resultsSheet.classList.add("is-exposed");
+    }
   }
 
   function renderPreviousRecord(record) {
@@ -694,7 +705,17 @@
     renderPreviousRecord(data.last_record);
   }
 
+  function syncAdjDisclosureForViewport() {
+    if (!el.adjDetails) return;
+    if (window.matchMedia("(max-width: 600px)").matches && state.adjustments.length === 0) {
+      el.adjDetails.open = false;
+    } else {
+      el.adjDetails.open = true;
+    }
+  }
+
   async function init() {
+    syncAdjDisclosureForViewport();
     try {
       const response = await fetch("api/state");
       if (!response.ok) throw new Error("Static mode");

@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T09:45:00Z",
+  "title": "Design System: Calculated Tip",
+  "extensions": {
+    "colorMeta": {
+      "exposure-magenta": {
+        "role": "primary",
+        "displayName": "Exposure Magenta",
+        "canonical": "#b81d65",
+        "tonalRamp": ["#3b061f", "#5e0a31", "#821045", "#981552", "#b81d65", "#d982ab", "#f2c6da", "#fdf2f7"]
+      },
+      "exposure-magenta-deep": {
+        "role": "primary",
+        "displayName": "Deep Filtration Magenta",
+        "canonical": "#981552",
+        "tonalRamp": ["#2e0518", "#4d0828", "#6d0c39", "#851147", "#981552", "#c75d8f", "#ebbad1", "#fdf2f7"]
+      },
+      "magenta-wash": {
+        "role": "primary",
+        "displayName": "Pale Rose Tint",
+        "canonical": "#fdf2f7",
+        "tonalRamp": ["#3b061f", "#66123a", "#912358", "#b8457c", "#d677a4", "#ebacc9", "#f7d7e6", "#fdf2f7"]
+      },
+      "stone-canvas": {
+        "role": "neutral",
+        "displayName": "Stone Canvas",
+        "canonical": "#f2f1ec",
+        "tonalRamp": ["#262522", "#45433d", "#66635b", "#8a867c", "#b0aca1", "#d4d0c5", "#e8e6de", "#f2f1ec"]
+      },
+      "sheet-white": {
+        "role": "neutral",
+        "displayName": "Sheet White",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#242422", "#474643", "#6b6965", "#918f8a", "#b8b6b0", "#dcdad5", "#f2f1ed", "#ffffff"]
+      },
+      "recessed-stone": {
+        "role": "neutral",
+        "displayName": "Recessed Stone",
+        "canonical": "#eceae3",
+        "tonalRamp": ["#262521", "#45433b", "#666358", "#8a8679", "#b0aba0", "#cfccc2", "#e2dfd7", "#eceae3"]
+      },
+      "header-putty": {
+        "role": "neutral",
+        "displayName": "Header Putty",
+        "canonical": "#e2dfd5",
+        "tonalRamp": ["#292722", "#47443c", "#696559", "#8c8779", "#b0ab9d", "#cbc6b9", "#d8d4c8", "#e2dfd5"]
+      },
+      "stone-rule": {
+        "role": "neutral",
+        "displayName": "Stone Rule",
+        "canonical": "#c9c6bc",
+        "tonalRamp": ["#292824", "#4a4841", "#6b6860", "#8f8b81", "#b0aca1", "#c9c6bc", "#e0ddd5", "#f2f1ec"]
+      },
+      "hairline-rule": {
+        "role": "neutral",
+        "displayName": "Hairline Rule",
+        "canonical": "#dcd9cf",
+        "tonalRamp": ["#292722", "#4a473f", "#6e6a60", "#918c81", "#b5b0a4", "#cfcbc0", "#dcd9cf", "#f3f1eb"]
+      },
+      "charcoal-ink": {
+        "role": "neutral",
+        "displayName": "Charcoal Ink",
+        "canonical": "#141413",
+        "tonalRamp": ["#141413", "#3d3b36", "#6e6b63", "#a39f95", "#d8d5cc", "#eceae3", "#f2f1ec", "#ffffff"]
+      },
+      "warm-slate-ink": {
+        "role": "neutral",
+        "displayName": "Warm Slate Ink",
+        "canonical": "#4a4842",
+        "tonalRamp": ["#1f1e1b", "#33312d", "#4a4842", "#6b685f", "#8f8c82", "#b5b2a8", "#d9d6cd", "#f2f1ec"]
+      },
+      "placeholder-ink": {
+        "role": "neutral",
+        "displayName": "Placeholder Ink",
+        "canonical": "#5c5952",
+        "tonalRamp": ["#24231f", "#3d3b36", "#5c5952", "#7d7970", "#9e9a90", "#c2beb4", "#dedbd2", "#f4f2ec"]
+      },
+      "success-wash": {
+        "role": "semantic",
+        "displayName": "Success Wash",
+        "canonical": "#e6f4ea",
+        "tonalRamp": ["#0f331c", "#19522e", "#267343", "#3c965d", "#66b884", "#9ad6af", "#c9ebd5", "#e6f4ea"]
+      },
+      "success-ink": {
+        "role": "semantic",
+        "displayName": "Success Ink",
+        "canonical": "#14532d",
+        "tonalRamp": ["#0a2916", "#14532d", "#166534", "#238248", "#3ea365", "#76c493", "#b4e2c5", "#e6f4ea"]
+      },
+      "preview-wash": {
+        "role": "semantic",
+        "displayName": "Preview Wash",
+        "canonical": "#fef3c7",
+        "tonalRamp": ["#3d1c05", "#693108", "#964a0c", "#c46812", "#e88f27", "#f5b856", "#fce092", "#fef3c7"]
+      },
+      "preview-ink": {
+        "role": "semantic",
+        "displayName": "Preview Ink",
+        "canonical": "#78350f",
+        "tonalRamp": ["#3b1704", "#592509", "#78350f", "#92400e", "#b85c18", "#db8b39", "#f3c57c", "#fef3c7"]
+      },
+      "danger-wash": {
+        "role": "semantic",
+        "displayName": "Danger Wash",
+        "canonical": "#fee2e2",
+        "tonalRamp": ["#450a0a", "#6e1212", "#991b1b", "#c42b2b", "#e05555", "#f28d8d", "#fababa", "#fee2e2"]
+      },
+      "danger-ink": {
+        "role": "semantic",
+        "displayName": "Danger Ink",
+        "canonical": "#7f1d1d",
+        "tonalRamp": ["#3d0909", "#5c1111", "#7f1d1d", "#991b1b", "#b91c1c", "#dc5656", "#f29d9d", "#fee2e2"]
+      },
+      "danger-rule": {
+        "role": "semantic",
+        "displayName": "Danger Rule",
+        "canonical": "#b91c1c",
+        "tonalRamp": ["#450a0a", "#6e1212", "#991b1b", "#b91c1c", "#d93b3b", "#eb7171", "#f7adad", "#fee2e2"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Condensed uppercase Antonio masthead for the Calculated Tip header nameplate (1.95rem desktop, 1.55rem mobile)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Uppercase IBM Plex Mono sheet section headers paired with right-aligned zone tags (0.82rem desktop, 0.76rem mobile)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Tabular IBM Plex Mono bold figures for the 4-cell KPI strip and #tip-input currency amount."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "IBM Plex Sans UI labels, tier names, subtitles, notes, and primary button text with tabular numerals enabled."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "IBM Plex Mono uppercase micro-labels for table headers, status badges, zone tags, adjustment field captions, and small action buttons."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Snap deceleration curve for exposure settling, alert/item entry, disclosure chevron rotation, and tactile press feedback."
+      },
+      {
+        "name": "exposure-settle",
+        "value": "exposure-settle 200ms cubic-bezier(0.23, 1, 0.32, 1) both",
+        "purpose": "Subtle 4px upward reveal on Valor / hora KPI and results table body when a calculation or preview executes."
+      },
+      {
+        "name": "starting-style-entry",
+        "value": "opacity 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 160ms cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Entry transition via @starting-style for validation error banners (-4px to 0) and newly applied adjustment items (+4px to 0)."
+      },
+      {
+        "name": "press-scale",
+        "value": "transform 110ms cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Immediate 0.97 scale detent on active buttons and pill selectors, disabled under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "920px" },
+      { "name": "mobile", "value": "600px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Split Primary CTA",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action button pairing a charcoal ink label cell with a 38px hatched Exposure Magenta filtration chamber.",
+      "html": "<button type=\"button\" class=\"ds-btn-split\"><span class=\"ds-btn-split-text\">Calcular y guardar</span><span class=\"ds-btn-split-filt\" aria-hidden=\"true\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"square\"><path d=\"M3 8h9M8 4l4 4-4 4\"/></svg></span></button>",
+      "css": ".ds-btn-split { display: inline-flex; align-items: stretch; justify-content: space-between; padding: 0; border: 1px solid var(--ink, #141413); border-radius: var(--radius-sm, 0px); background: var(--ink, #141413); color: #ffffff; font-family: var(--font-sans, 'IBM Plex Sans', sans-serif); font-size: 0.9rem; font-weight: 700; min-height: 38px; cursor: pointer; touch-action: manipulation; transition: transform 110ms cubic-bezier(0.23, 1, 0.32, 1), opacity 140ms ease; } .ds-btn-split-text { display: inline-flex; align-items: center; padding: 8px 14px; flex: 1 1 auto; transition: background-color 140ms ease; } .ds-btn-split-filt { display: inline-flex; align-items: center; justify-content: center; width: 38px; border-left: 1px solid var(--ink, #141413); background-color: var(--accent, #b81d65); background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 6px); color: #ffffff; transition: background-color 140ms ease; } .ds-btn-split:hover:not(:disabled) .ds-btn-split-text { background: #292926; } .ds-btn-split:hover:not(:disabled) .ds-btn-split-filt { background-color: var(--accent-hover, #981552); } .ds-btn-split:active:not(:disabled) { transform: scale(0.97); } .ds-btn-split:focus-visible { outline: 2px solid var(--accent, #b81d65); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary & Small Mono Buttons",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Header-putty utility actions for preview, clear, reset hours, and copy summary.",
+      "html": "<div class=\"ds-btn-row\"><button type=\"button\" class=\"ds-btn-secondary\">Previsualizar</button><button type=\"button\" class=\"ds-btn-small\">Copiar resumen</button></div>",
+      "css": ".ds-btn-row { display: inline-flex; align-items: center; gap: 8px; } .ds-btn-secondary { border: 1px solid var(--ink, #141413); border-radius: var(--radius-sm, 0px); background: var(--surface-header, #e2dfd5); color: var(--ink, #141413); font-family: var(--font-sans, 'IBM Plex Sans', sans-serif); font-size: 0.9rem; font-weight: 600; padding: 8px 14px; min-height: 38px; cursor: pointer; transition: transform 110ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease; } .ds-btn-small { border: 1px solid var(--ink, #141413); border-radius: var(--radius-sm, 0px); background: var(--surface-header, #e2dfd5); color: var(--ink, #141413); font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; padding: 5px 10px; min-height: 32px; cursor: pointer; transition: transform 110ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease; } .ds-btn-secondary:hover:not(:disabled), .ds-btn-small:hover:not(:disabled) { background: #d8d4c8; } .ds-btn-secondary:active:not(:disabled), .ds-btn-small:active:not(:disabled) { transform: scale(0.97); } .ds-btn-secondary:focus-visible, .ds-btn-small:focus-visible { outline: 2px solid var(--accent, #b81d65); outline-offset: 2px; }"
+    },
+    {
+      "name": "Tactile Pill Selector",
+      "kind": "chip",
+      "refersTo": "pill-button",
+      "description": "Sharp 0px selector chips for manager selection (charcoal active) and adjustment mode (hatched magenta active on reduction).",
+      "html": "<div class=\"ds-pill-group\"><button type=\"button\" class=\"ds-pill-btn ds-pill-active\">Yesti</button><button type=\"button\" class=\"ds-pill-btn\">Juanma</button><button type=\"button\" class=\"ds-pill-btn ds-pill-reduce-active\">Reducir horas (baja)</button></div>",
+      "css": ".ds-pill-group { display: flex; flex-wrap: wrap; gap: 6px; } .ds-pill-btn { border: 1px solid var(--ink, #141413); background: var(--surface-recessed, #eceae3); color: var(--ink, #141413); font-family: var(--font-sans, 'IBM Plex Sans', sans-serif); font-size: 0.86rem; font-weight: 600; padding: 5px 12px; border-radius: var(--radius-sm, 0px); min-height: 35px; cursor: pointer; transition: transform 110ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease, color 140ms ease; } .ds-pill-btn:hover:not(.ds-pill-active):not(.ds-pill-reduce-active) { background: var(--surface-header, #e2dfd5); } .ds-pill-active { background: var(--ink, #141413); color: #ffffff; font-weight: 700; } .ds-pill-reduce-active { background-color: var(--accent, #b81d65); background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 6px); color: #ffffff; font-weight: 700; } .ds-pill-btn:active { transform: scale(0.97); } .ds-pill-btn:focus-visible { outline: 2px solid var(--accent, #b81d65); outline-offset: 2px; }"
+    },
+    {
+      "name": "Framed Currency Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "1.5px ink-framed tip pool input with tabular monospace numerals and a partitioned 44px recessed Euro compartment.",
+      "html": "<div class=\"ds-input-currency\"><input type=\"text\" inputmode=\"decimal\" value=\"600,00\" aria-label=\"Total de propina\" /><span class=\"ds-currency-suffix\" aria-hidden=\"true\">€</span></div>",
+      "css": ".ds-input-currency { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: stretch; border: 1.5px solid var(--ink, #141413); background: #ffffff; border-radius: var(--radius-sm, 0px); } .ds-input-currency:focus-within { outline: 2px solid var(--accent, #b81d65); outline-offset: 2px; } .ds-input-currency input { width: 100%; border: none; min-height: 36px; padding: 5px 12px; background: #ffffff; color: var(--ink, #141413); font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; caret-color: var(--accent, #b81d65); } .ds-input-currency input:focus { outline: none; } .ds-input-currency input::placeholder { font-family: var(--font-sans, 'IBM Plex Sans', sans-serif); color: var(--placeholder, #5c5952); opacity: 1; } .ds-currency-suffix { display: grid; place-items: center; border-left: 1px solid var(--ink, #141413); background: var(--surface-recessed, #eceae3); font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-weight: 700; font-size: 0.96rem; color: var(--ink, #141413); }"
+    },
+    {
+      "name": "Exposure Record Sheet",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "Zero-radius sheet container contrasting active white working sheets (1px ink border) against recessed stone archive sheets (1px stone border).",
+      "html": "<div class=\"ds-sheet-stack\"><article class=\"ds-sheet\"><div class=\"ds-sheet-head\"><h2>Datos del bote y responsable</h2><span class=\"ds-zone-tag\">Entrada</span></div></article><article class=\"ds-sheet ds-sheet-recessed\"><div class=\"ds-sheet-head\"><h2>Último reparto guardado (anterior)</h2><span class=\"ds-zone-tag\">Archivo</span></div></article></div>",
+      "css": ".ds-sheet-stack { display: flex; flex-direction: column; gap: 10px; } .ds-sheet { background: var(--surface, #ffffff); border: 1px solid var(--ink, #141413); border-radius: var(--radius-md, 0px); padding: 10px 14px; } .ds-sheet-recessed { background: var(--surface-recessed, #eceae3); border-color: var(--border, #c9c6bc); } .ds-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--border, #c9c6bc); } .ds-sheet-head h2 { margin: 0; font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink, #141413); } .ds-zone-tag { font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted, #4a4842); }"
+    },
+    {
+      "name": "Zone Calibration Strip",
+      "kind": "custom",
+      "refersTo": "sheet",
+      "description": "Full-bleed six-stop tonal scale (Z0 to Z8 plus hatched M-FILT) anchoring the Exposure Record visual identity.",
+      "html": "<div class=\"ds-zone-ramp\"><div class=\"ds-zone-stop\"><span class=\"ds-zone-swatch ds-z0\"></span><span class=\"ds-zone-code\">Z0</span></div><div class=\"ds-zone-stop\"><span class=\"ds-zone-swatch ds-z2\"></span><span class=\"ds-zone-code\">Z2</span></div><div class=\"ds-zone-stop\"><span class=\"ds-zone-swatch ds-z4\"></span><span class=\"ds-zone-code\">Z4</span></div><div class=\"ds-zone-stop\"><span class=\"ds-zone-swatch ds-z6\"></span><span class=\"ds-zone-code\">Z6</span></div><div class=\"ds-zone-stop\"><span class=\"ds-zone-swatch ds-z8\"></span><span class=\"ds-zone-code\">Z8</span></div><div class=\"ds-zone-stop ds-zone-stop-accent\"><span class=\"ds-zone-swatch ds-z-accent\"></span><span class=\"ds-zone-code\">M-FILT</span></div></div>",
+      "css": ".ds-zone-ramp { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 6px 12px; background: var(--surface-recessed, #eceae3); border-bottom: 1px solid var(--ink, #141413); } .ds-zone-stop { display: flex; flex-direction: column; gap: 3px; padding: 4px 8px; border: 1px solid var(--border, #c9c6bc); background: var(--surface, #ffffff); } .ds-zone-swatch { display: block; height: 4px; width: 100%; } .ds-z0 { background: #141413; } .ds-z2 { background: #3d3b36; } .ds-z4 { background: #6e6b63; } .ds-z6 { background: #a39f95; } .ds-z8 { background: #d8d5cc; } .ds-z-accent { background-color: var(--accent, #b81d65); background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 6px); } .ds-zone-code { font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.05em; color: var(--ink, #141413); } .ds-zone-stop-accent .ds-zone-code { color: var(--accent-hover, #981552); font-weight: 700; }"
+    },
+    {
+      "name": "KPI Calibration Strip",
+      "kind": "custom",
+      "refersTo": "kpi-cell",
+      "description": "Four-column ruled KPI summary elevating the Valor / hora cell with pale rose tint, -45deg magenta hatching, and deep magenta ink.",
+      "html": "<div class=\"ds-kpi-strip\"><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-label\">Bote total</span><strong class=\"ds-kpi-value\">600,00 €</strong></div><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-label\">Horas equipo</span><strong class=\"ds-kpi-value\">800 h</strong></div><div class=\"ds-kpi-cell ds-kpi-accent\"><span class=\"ds-kpi-label\">Valor / hora</span><strong class=\"ds-kpi-value\">0,75 €/h</strong></div><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-label\">Personas</span><strong class=\"ds-kpi-value\">12</strong></div></div>",
+      "css": ".ds-kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--ink, #141413); background: var(--surface-recessed, #eceae3); } .ds-kpi-cell { padding: 8px 10px; border-right: 1px solid var(--ink, #141413); } .ds-kpi-cell:last-child { border-right: none; } .ds-kpi-accent { background-color: var(--accent-soft, #fdf2f7); background-image: repeating-linear-gradient(-45deg, rgba(184, 29, 101, 0.12) 0 1px, transparent 1px 7px); } .ds-kpi-label { display: block; font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-muted, #4a4842); margin-bottom: 2px; } .ds-kpi-value { font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: 1.02rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink, #141413); } .ds-kpi-accent .ds-kpi-value { color: var(--accent-hover, #981552); }"
+    },
+    {
+      "name": "Ruled Breakdown Table & Status Badge",
+      "kind": "custom",
+      "refersTo": "status-saved",
+      "description": "1.5px top/bottom ruled tabular breakdown paired with high-contrast Saved vs. Preview status badges.",
+      "html": "<div class=\"ds-table-block\"><div class=\"ds-badge-row\"><span class=\"ds-status-badge ds-status-saved\">Guardado como último reparto</span><span class=\"ds-status-badge ds-status-preview\">Vista previa (sin guardar)</span></div><table class=\"ds-data-table\"><thead><tr><th>Jornada</th><th class=\"ds-col-center\">Pers.</th><th class=\"ds-col-right\">Propina c/u</th></tr></thead><tbody><tr><td>40H</td><td class=\"ds-col-center\">7</td><td class=\"ds-col-right\">60,00 €</td></tr></tbody></table></div>",
+      "css": ".ds-badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; } .ds-status-badge { font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 9px; border-radius: var(--radius-sm, 0px); } .ds-status-saved { background: var(--success-bg, #e6f4ea); color: var(--success-fg, #14532d); border: 1px solid #166534; } .ds-status-preview { background: var(--warn-bg, #fef3c7); color: var(--warn-fg, #78350f); border: 1px solid #92400e; } .ds-data-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; background: var(--surface, #ffffff); border-top: 1.5px solid var(--ink, #141413); border-bottom: 1.5px solid var(--ink, #141413); } .ds-data-table th { background: var(--surface-header, #e2dfd5); color: var(--ink, #141413); font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--ink, #141413); } .ds-data-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-subtle, #dcd9cf); color: var(--ink, #141413); font-variant-numeric: tabular-nums; } .ds-col-center { text-align: center; font-family: var(--font-mono, 'IBM Plex Mono', monospace); } .ds-col-right { text-align: right; font-family: var(--font-mono, 'IBM Plex Mono', monospace); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Precision Exposure Record Zone Sheets",
+    "overview": "Calculated Tip trades rounded SaaS utility cards for the disciplined clarity of an analog darkroom exposure log (\"Hojas Zonales de Precisión\"). Warm limestone paper surfaces, crisp charcoal ink partitions, and strict tabular numerals turn shift-end tip distribution into an auditable ledger where every euro per hour and every adjustment is verified at a glance.\n\nThe system relies on tonal stepping across stone neutrals—from the calibrated six-stop zone bar at the top edge down through pure white working sheets and recessed archive sheets—while confining a single Exposure Magenta accent and `-45deg` diagonal hatches to high-signal states: focus outlines, the split primary action chamber, active hour-reduction indicators, and the `Valor / hora` readout. While the early direction contract explored crisp `3px` corners, the shipped web system commits to architectural `0px` corners with `1px` and `1.5px` ink rules.",
+    "keyCharacteristics": [
+      "Architectural `0px` sheets and controls framed by `1px` and `1.5px` charcoal ink partitions without drop shadows.",
+      "Calibrated six-stop top zone ramp (`Z0`–`Z8` + `M-FILT`) mirrored across both the static/local web UI and the Tkinter desktop shell.",
+      "Single Exposure Magenta accent (`#b81d65`) paired with `-45deg` diagonal hatch patterns (`1px` stroke every `6px`–`7px`) for optical filtration cues and reduction states.",
+      "Self-hosted condensed display (`Antonio`), geometric-humanist UI (`IBM Plex Sans`), and tabular monospace (`IBM Plex Mono`) loaded locally with zero runtime CDN requests.",
+      "Responsive shift-closing ergonomics: `44px` minimum touch targets and `16px` input sizing at mobile viewports (`<= 600px`) to prevent pinch-zoom and mis-taps during restaurant service."
+    ],
+    "rules": [
+      {
+        "name": "The Single-Filtration Accent Rule",
+        "body": "Exposure Magenta (`#b81d65`) never decorates passive headings, secondary buttons, or empty chrome; it is strictly reserved for active filtration states, reduction warnings, focus rings, and the `Valor / hora` KPI.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tonal Distinction Rule",
+        "body": "Active calculation sheets sit on Sheet White (`#ffffff`) with Charcoal Ink (`#141413`) borders, while archived historical records recede onto Recessed Stone (`#eceae3`) with Stone Rule (`#c9c6bc`) borders so managers never confuse the live calculation with the previous saved shift.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Lock Rule",
+        "body": "Every numeric field, euro figure, hour value, and table cell carries `font-variant-numeric: tabular-nums` and sets numeric data columns (`Pers.`, `Horas/pers.`, `Propina c/u`, `Total grupo`) in `IBM Plex Mono` so vertical columns align down to the decimal comma.",
+        "section": "typography"
+      },
+      {
+        "name": "The Self-Hosted Asset Rule",
+        "body": "Web typography loads exclusively from local `docs/fonts/*.woff2` files (`Antonio`, `IBM Plex Sans`, `IBM Plex Mono`) so the calculator renders identically offline on local restaurant Wi-Fi and on GitHub Pages.",
+        "section": "typography"
+      },
+      {
+        "name": "The Parallel Audit Grid Rule",
+        "body": "On desktop (`> 920px`), input sheets remain anchored in the left column (`1.04fr`) and output/archive sheets in the right column (`0.96fr`) so managers can adjust people or absences while watching the hourly rate and group split update without scrolling away from the form.",
+        "section": "layout"
+      },
+      {
+        "name": "The Service-Ready Floor Rule",
+        "body": "At viewports `<= 600px` and coarse pointers, every tappable control enforces `min-height: 44px` (`min-width: 44px` on compact pills and alert close) and `16px` input text to eliminate mobile zoom and mis-taps.",
+        "section": "layout"
+      },
+      {
+        "name": "The Zero-Shadow Rule",
+        "body": "Depth is strictly tonal and structural: use white vs. recessed stone fills and `1px`/`1.5px` ink rules instead of `box-shadow` elevation.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Zero-Radius Ledger Rule",
+        "body": "Every container, input, badge, and button stays square at `0px` radius so adjacent compartments butt together along crisp `1px` ink seams.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do enforce `0px` radius (`--radius-sm` and `--radius-md`) and `1px` or `1.5px` Charcoal Ink (`#141413`) partitions across every sheet, input, button, and table boundary.",
+      "Do preserve `font-variant-numeric: tabular-nums` and `IBM Plex Mono` on every euro amount, hour figure, KPI value, and numeric table column (`Pers.`, `Horas/pers.`, `Propina c/u`, `Total grupo`).",
+      "Do restrict Exposure Magenta (`#b81d65`) and `-45deg` diagonal hatches to high-signal roles: the split CTA filtration chamber, active reduction state, `Valor / hora` cell, focus rings, and calibration chip.",
+      "Do use Deep Filtration Magenta (`#981552`) whenever accent text appears on Pale Rose Tint (`#fdf2f7`) or small zone labels to preserve high daylight legibility.",
+      "Do enforce the `44px` minimum interactive target floor and `16px` input font size under `@media (max-width: 600px)` and `@media (pointer: coarse)`.",
+      "Do use crisp inline SVGs (`stroke-linecap=\"square\"`) and self-hosted WOFF2 fonts from `docs/fonts/` with zero external network dependencies."
+    ],
+    "donts": [
+      "Don't add `box-shadow` elevation or rounded SaaS card radii (`4px`–`16px`) to sheets, buttons, pills, or inputs.",
+      "Don't introduce secondary accent hues (blues, teals, or oranges) that compete with the single Exposure Magenta (`#b81d65`) filtration channel.",
+      "Don't render the archived `\"Último reparto guardado\"` sheet on Sheet White (`#ffffff`); keep it on Recessed Stone (`#eceae3`) with Stone Rule (`#c9c6bc`) borders to separate history from live calculation.",
+      "Don't use numeric step prefixes (`1.`, `2.`, `3.`) in web sheet headings or allow `\"Vista previa (sin guardar)\"` to reuse the green saved badge colors.",
+      "Don't ship external Google Fonts stylesheets, icon font packs, or raster UI icons when self-hosted `Antonio` / `IBM Plex` fonts and inline SVGs are already established."
+    ]
+  }
+}
