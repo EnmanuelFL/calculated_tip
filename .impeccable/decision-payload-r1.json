@@ -1,0 +1,247 @@
+{
+  "title": "Elige la dirección visual para Calculated Tip (Ronda 2)",
+  "question": "Nuevas propuestas visuales exploradas para escritorio, tablet y móvil.",
+  "options": [
+    {
+      "id": "assigned-r1",
+      "kind": "assigned",
+      "label": "Piedra Caliza & Rioja",
+      "kicker": "THE ROLL",
+      "lineage": "Etiquetas y fichas de sumillería sobre piedra caliza",
+      "thesis": "Fondo piedra cálido y láminas blancas nítidas con acento burdeos Rioja reservado al valor por hora y al botón de cierre.",
+      "palette": [
+        "#f5f3ee",
+        "#ffffff",
+        "#18181b",
+        "#7f1d3a",
+        "#15803d"
+      ],
+      "materials": [
+        "piedra caliza mate",
+        "cifras tabulares",
+        "tinta burdeos Rioja"
+      ],
+      "viewport": "Cabecera limpia con periodo visible, entrada directa a la izquierda y banda destacada de Valor/hora + tabla de reparto a la derecha.",
+      "risk": "El burdeos profundo requiere alto contraste sobre botones pequeños en pantallas con mucha luz.",
+      "raised": [
+        {
+          "from": "challenger-cassette",
+          "raise": "Separación tajante en dos mitades (Entrada vs Reparto) y cifras alineadas al margen derecho."
+        },
+        {
+          "from": "challenger-zoo",
+          "raise": "Cápsulas táctiles de estado inequívoco para responsables, modo de baja y jornadas."
+        },
+        {
+          "from": "challenger-streaming",
+          "raise": "Atenuación visual de filas o estados en cero para que destaque lo activo."
+        }
+      ],
+      "html": ".impeccable/mocks/decision/assigned-r1.html",
+      "comp": ".impeccable/mocks/decision/assigned-r1.png"
+    },
+    {
+      "id": "model-pick-r1",
+      "kind": "pick",
+      "label": "Loza Blanca & Azul Cobalto",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "Vajilla tradicional española en loza blanca y azul cobalto",
+      "thesis": "Superficies de porcelana luminosa con azul cobalto nítido para acciones activas, lectura diurna inmediata y tablas aireadas.",
+      "palette": [
+        "#f4f6fa",
+        "#ffffff",
+        "#0f172a",
+        "#1e40af",
+        "#15803d"
+      ],
+      "materials": [
+        "loza esmaltada blanca",
+        "azul cobalto saturado",
+        "reglas sutiles"
+      ],
+      "viewport": "Diseño luminoso de máxima legibilidad diurna con píldoras cobalto y jerarquía tabular limpia.",
+      "risk": "Cercano al azul estándar de aplicaciones corporativas si no se cuida el tono cobalto y la tipografía.",
+      "html": ".impeccable/mocks/decision/model-pick-r1.html",
+      "comp": ".impeccable/mocks/decision/model-pick-r1.png"
+    },
+    {
+      "id": "challenger-warmapp",
+      "kind": "challenger",
+      "catalogId": "digital-design-canon-warm-consumer-app-surface",
+      "label": "App Táctil Cálida",
+      "verdict": "competitive",
+      "lineage": "Superficies móviles modernas con radios suaves y color único de acción",
+      "thesis": "Tarjetas redondeadas sobre fondo cálido suave, objetivos táctiles amplios y un solo color vibrante reservado únicamente a lo pulsable.",
+      "palette": [
+        "#faf6f1",
+        "#ffffff",
+        "#1c1917",
+        "#ea580c",
+        "#16a34a"
+      ],
+      "materials": [
+        "radios generosos (14px)",
+        "tacto móvil",
+        "acento exclusivo en acciones"
+      ],
+      "viewport": "Píldoras amplias para usar con el pulgar, etiquetas en lenguaje cotidiano y barra inferior clara en móvil.",
+      "case": "Imbatible en comodidad táctil en móvil dentro del restaurante; algo menos formal en escritorio.",
+      "risk": "El radio amplio desperdicia espacio si no se ajusta en tablas densas.",
+      "html": ".impeccable/mocks/decision/challenger-warmapp.html",
+      "comp": ".impeccable/mocks/decision/challenger-warmapp.png",
+      "hero": "https://impeccable.style/worlds/cards/digital-design-canon-warm-consumer-app-surface-hero.webp"
+    },
+    {
+      "id": "challenger-exposure",
+      "kind": "challenger",
+      "catalogId": "operate-b-exposure-record-zone-sheets",
+      "label": "Hojas Zonales de Precisión",
+      "verdict": "competitive",
+      "lineage": "Registros técnicos de cuarto oscuro con escala tonal y avisos claros",
+      "thesis": "Escala tonal estricta en neutros fríos con un único magenta de alta precisión para cifras clave y alertas tipo errata.",
+      "palette": [
+        "#f3f4f6",
+        "#ffffff",
+        "#111827",
+        "#be185d",
+        "#047857"
+      ],
+      "materials": [
+        "rampa tonal neutra",
+        "cifras tabulares nítidas",
+        "acentos técnicos"
+      ],
+      "viewport": "Bloques ordenados por escala de grises y tabla de alta densidad con foco inmediato en errores o reducciones.",
+      "case": "Excelente precisión operativa y contraste; menos cálido que una paleta gastronómica.",
+      "risk": "El magenta técnico puede resultar frío para un entorno de restaurante.",
+      "html": ".impeccable/mocks/decision/challenger-exposure.html",
+      "comp": ".impeccable/mocks/decision/challenger-exposure.png",
+      "hero": "https://impeccable.style/worlds/cards/operate-b-exposure-record-zone-sheets-hero.webp"
+    },
+    {
+      "id": "challenger-botanical",
+      "kind": "challenger",
+      "catalogId": "editorial-sequence-montage-botanical-folio-season",
+      "label": "Folio Botánico Tabular",
+      "verdict": "competitive",
+      "lineage": "Láminas botánicas con reglas sepia y verde profundo",
+      "thesis": "Fondo crema suave con verde bosque profundo para acciones y detalles escarlata puntuales para bajas y alertas.",
+      "palette": [
+        "#f7f4ec",
+        "#ffffff",
+        "#1b2e23",
+        "#b91c1c",
+        "#4d5950"
+      ],
+      "materials": [
+        "crema botánico",
+        "verde bosque",
+        "filetes finos"
+      ],
+      "viewport": "Láminas calmadas en verde bosque con desglose tabular equilibrado y lectura relajada.",
+      "case": "Muy agradable y descansado a la vista tanto de día como de noche; ligeramente más clásico.",
+      "risk": "Puede sentirse demasiado editorial si los botones no mantienen suficiente peso.",
+      "html": ".impeccable/mocks/decision/challenger-botanical.html",
+      "comp": ".impeccable/mocks/decision/challenger-botanical.png",
+      "hero": "https://impeccable.style/worlds/cards/editorial-sequence-montage-botanical-folio-season-hero.webp"
+    },
+    {
+      "id": "challenger-cassette",
+      "kind": "challenger",
+      "catalogId": "vernacular-ephemera-cassette-j-card",
+      "label": "Funda de Casete Manuscrita",
+      "verdict": "declined",
+      "lineage": "Carátulas de casete escritas a bolígrafo",
+      "thesis": "Líneas manuscritas Cara A / Cara B en tinta de bolígrafo azul sobre papel rayado.",
+      "palette": [
+        "#ffffff",
+        "#1d4ed8",
+        "#dc2626"
+      ],
+      "materials": [
+        "tinta bolígrafo",
+        "papel rayado"
+      ],
+      "viewport": "Dos mitades plegables.",
+      "case": "La metáfora musical Cara A/B no encaja con la contabilidad de un restaurante.",
+      "kept": "Separación neta en dos mitades (Entrada vs Resultado) y alineación derecha de importes.",
+      "hero": "https://impeccable.style/worlds/cards/vernacular-ephemera-cassette-j-card-hero.webp"
+    },
+    {
+      "id": "challenger-zoo",
+      "kind": "challenger",
+      "catalogId": "aww2-zoo-gardens-guide-map",
+      "label": "Mapa Plano de Jardines",
+      "verdict": "declined",
+      "lineage": "Mapas planos con lóbulos de color y cápsulas",
+      "thesis": "Áreas orgánicas en verde ácido sobre crema con cápsulas de colores vivos.",
+      "palette": [
+        "#f5f1e4",
+        "#8ed462",
+        "#2c2e2a"
+      ],
+      "materials": [
+        "masas orgánicas planas",
+        "cápsulas brillantes"
+      ],
+      "viewport": "Lóbulos orgánicos y cápsulas flotantes.",
+      "case": "Las formas orgánicas restan claridad a tablas financieras y cálculos por hora.",
+      "kept": "Cápsulas táctiles con indicador de estado activo claro.",
+      "hero": "https://impeccable.style/worlds/cards/aww2-zoo-gardens-guide-map-hero.webp"
+    },
+    {
+      "id": "challenger-streaming",
+      "kind": "challenger",
+      "catalogId": "pop-culture-shelf-streaming-title-card-wall",
+      "label": "Muro de Tarjetas Streaming",
+      "verdict": "declined",
+      "lineage": "Catálogos de streaming por filas horizontales",
+      "thesis": "Muro oscuro de tarjetas que ocultan sus datos hasta enfocar cada ficha.",
+      "palette": [
+        "#0f0f12",
+        "#ffffff",
+        "#e11d48"
+      ],
+      "materials": [
+        "carriles horizontales",
+        "expansión al foco"
+      ],
+      "viewport": "Filas horizontales de tarjetas.",
+      "case": "Ocultar cifras hasta hacer hover ralentiza la comprobación del reparto.",
+      "kept": "Atenuar estados inactivos (0 personas) para destacar el reparto real.",
+      "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-streaming-title-card-wall-hero.webp"
+    }
+  ],
+  "reroll": {
+    "registers": [
+      "safer",
+      "bolder"
+    ]
+  },
+  "buildPath": {
+    "value": "code",
+    "toggle": false
+  },
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "Estándar Limpio de Utilidad",
+    "thesis": "Diseño funcional estándar claro (slate y teal) refinado en contraste, tipografía tabular, espaciado de tablas y respuesta táctil móvil.",
+    "palette": [
+      "#f1f5f9",
+      "#ffffff",
+      "#0f172a",
+      "#0f766e"
+    ],
+    "materials": [
+      "superficies limpias",
+      "bordes sutiles",
+      "botón táctil"
+    ],
+    "viewport": "Misma disposición conocida en 2 columnas, mejorando contraste, padding de tablas y microinteracciones.",
+    "risk": "Visualmente indistinguible de una app de gestión convencional.",
+    "html": ".impeccable/mocks/decision/canon.html",
+    "comp": ".impeccable/mocks/decision/canon.png"
+  },
+  "steer": true
+}

@@ -1,0 +1,247 @@
+{
+  "title": "Elige la dirección visual para Calculated Tip",
+  "question": "Propuestas de rediseño para el cierre de propinas en móvil, tablet y escritorio.",
+  "options": [
+    {
+      "id": "assigned",
+      "kind": "assigned",
+      "label": "Bodega & Despensa Moderna",
+      "kicker": "THE ROLL",
+      "lineage": "Etiquetado contemporáneo de despensa y bodega española",
+      "thesis": "Superficies de alabastro cálido y tinta oliva profunda con acento terracota reservado al cierre y selección activa.",
+      "palette": [
+        "#f8f6f1",
+        "#ffffff",
+        "#1b241e",
+        "#a83c24",
+        "#1b6b46"
+      ],
+      "materials": [
+        "papel alabastro mate",
+        "filetes de 1px cálidos",
+        "cifras tabulares"
+      ],
+      "viewport": "Cabecera terracota/oliva compacta, selector táctil de responsable y bote total arriba, desglose tabular y último reparto lado a lado.",
+      "risk": "Requiere contraste estricto en los filetes cálidos bajo luz intensa de cocina.",
+      "raised": [
+        {
+          "from": "challenger-wayfinding",
+          "raise": "Franja superior comprometida y lectura monumental del Valor/hora para verificar el reparto en un vistazo."
+        },
+        {
+          "from": "challenger-splitflap",
+          "raise": "Alineación estricta en columnas tabulares (tabular-nums) con prioridad de columnas en móvil."
+        },
+        {
+          "from": "challenger-monochrome",
+          "raise": "Un único acento terracota reservado exclusivamente a la acción principal y estado activo."
+        }
+      ],
+      "html": ".impeccable/mocks/decision/assigned.html",
+      "comp": ".impeccable/mocks/decision/assigned.png"
+    },
+    {
+      "id": "model-pick",
+      "kind": "pick",
+      "label": "Libro de Caja de Barra",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "Cuadernos de caja y comandas de hostelería española",
+      "thesis": "Una hoja contable de marfil hueso con tinta espresso, reglas horizontales limpias y sello de cierre en rojo teja.",
+      "palette": [
+        "#faf7f0",
+        "#efeae0",
+        "#181816",
+        "#b84327",
+        "#1e6b43"
+      ],
+      "materials": [
+        "papel marfil hueso",
+        "líneas contables",
+        "sello de cierre"
+      ],
+      "viewport": "Barra superior con el total del bote, filas de jornada tipo libro de caja sin cajas anidadas y tabla comparativa del reparto anterior.",
+      "risk": "Es una dirección familiar en hostelería editorial.",
+      "html": ".impeccable/mocks/decision/model-pick.html",
+      "comp": ".impeccable/mocks/decision/model-pick.png"
+    },
+    {
+      "id": "challenger-wayfinding",
+      "kind": "challenger",
+      "catalogId": "wayfinding-cartography-signage-terminal-yellow-wayfinding",
+      "label": "Señalética de Servicio",
+      "verdict": "competitive",
+      "lineage": "Sistemas de señalética aeroportuaria de alta legibilidad",
+      "thesis": "Banda superior amarillo señalética con tipografía negra de alto contraste y lectura monumental del valor por hora.",
+      "palette": [
+        "#f4f4f0",
+        "#ffd200",
+        "#111111",
+        "#ffffff",
+        "#15803d"
+      ],
+      "materials": [
+        "banda señalética amarilla",
+        "negro alto contraste",
+        "bloques modulares"
+      ],
+      "viewport": "Franja superior amarilla con Calculated Tip y responsable, área de carga rápida a la izquierda y cifras gigantes de reparto a la derecha.",
+      "case": "Excelente claridad operativa bajo prisa o luz dura; pierde algo de calidez propia de restaurante.",
+      "risk": "Puede sentirse demasiado industrial si no se dosifica el amarillo.",
+      "html": ".impeccable/mocks/decision/challenger-wayfinding.html",
+      "comp": ".impeccable/mocks/decision/challenger-wayfinding.png",
+      "hero": "https://impeccable.style/worlds/cards/wayfinding-cartography-signage-terminal-yellow-wayfinding-hero.webp"
+    },
+    {
+      "id": "challenger-manual",
+      "kind": "challenger",
+      "catalogId": "rw-manual-acetate-tab-board",
+      "label": "Manual Técnico de Pestañas",
+      "verdict": "competitive",
+      "lineage": "Manuales de referencia con separadores y láminas de acetato",
+      "thesis": "Superficies por capas con pestañas de color para bajas/extras, transiciones instantáneas y avisos tipo fe de erratas.",
+      "palette": [
+        "#f7f6f2",
+        "#ffffff",
+        "#171717",
+        "#d94e1f",
+        "#0f766e"
+      ],
+      "materials": [
+        "separadores por tono",
+        "transiciones en 2 pasos",
+        "bordes nítidos"
+      ],
+      "viewport": "Pestaña superior o lateral de estado, controles planos sin sombras blandas y diferenciación tajante entre cálculo actual y anterior.",
+      "case": "Claridad sobresaliente para alternar entre Reducir horas y Añadir extra; algo más técnico que cálido.",
+      "risk": "La rigidez en 2 pasos requiere tipografía impecable para no parecer brusco.",
+      "html": ".impeccable/mocks/decision/challenger-manual.html",
+      "comp": ".impeccable/mocks/decision/challenger-manual.png",
+      "hero": "https://impeccable.style/worlds/cards/rw-manual-acetate-tab-board-hero.webp"
+    },
+    {
+      "id": "challenger-splitflap",
+      "kind": "challenger",
+      "catalogId": "signals-instruments-split-flap-concourse",
+      "label": "Tablero Nocturno de Turnos",
+      "verdict": "competitive",
+      "lineage": "Paneles ferroviarios de tablillas y horarios nocturnos",
+      "thesis": "Modo oscuro carbón anti-deslumbramiento para cierres nocturnos en barra con cifras ámbar y filas tabulares nítidas.",
+      "palette": [
+        "#14171a",
+        "#1e2328",
+        "#f3f4f6",
+        "#f59e0b",
+        "#22c55e"
+      ],
+      "materials": [
+        "carbón mate",
+        "cifras ámbar de alta legibilidad",
+        "rejilla tabular"
+      ],
+      "viewport": "Panel oscuro sin reflejos con KPIs en ámbar y tabla de reparto de alto contraste.",
+      "case": "Ideal para cerrar caja de noche en el restaurante sin encandilar la vista; menos ideal a plena luz de día.",
+      "risk": "El fondo oscuro exige cuidar el contraste en campos de entrada bajo luz diurna.",
+      "html": ".impeccable/mocks/decision/challenger-splitflap.html",
+      "comp": ".impeccable/mocks/decision/challenger-splitflap.png",
+      "hero": "https://impeccable.style/worlds/cards/signals-instruments-split-flap-concourse-hero.webp"
+    },
+    {
+      "id": "challenger-monochrome",
+      "kind": "challenger",
+      "catalogId": "digital-design-canon-monochrome-product-marketing",
+      "label": "Editorial Monocromo",
+      "verdict": "declined",
+      "lineage": "Superficies monocromas de software con acento mínimo",
+      "thesis": "Escala de grises casi pura con un único color reservado para el botón principal.",
+      "palette": [
+        "#fafafa",
+        "#111111",
+        "#0f766e"
+      ],
+      "materials": [
+        "grises neutros",
+        "borde fino"
+      ],
+      "viewport": "Alternancia de bloques de texto y prueba.",
+      "case": "Pensado para páginas de marketing narrativas, no para introducir datos rápidos en servicio.",
+      "kept": "Reservar el acento principal únicamente para el botón de guardado y el elemento activo.",
+      "hero": "https://impeccable.style/worlds/cards/digital-design-canon-monochrome-product-marketing-hero.webp"
+    },
+    {
+      "id": "challenger-saville",
+      "kind": "challenger",
+      "catalogId": "brand-identity-canon-saville-catalog-sleeve",
+      "label": "Índice Codificado Factory",
+      "verdict": "declined",
+      "lineage": "Catálogo codificado de Factory Records",
+      "thesis": "Bloques cromáticos codificados en lugar de etiquetas de texto sobre fondo negro mate.",
+      "palette": [
+        "#0c0c0c",
+        "#ffffff",
+        "#e11d48"
+      ],
+      "materials": [
+        "negro mate",
+        "código de color"
+      ],
+      "viewport": "Índice numérico con leyenda cromática.",
+      "case": "Reemplazar etiquetas por códigos de color dificulta verificar importes y jornadas con prisa.",
+      "kept": "Jerarquía inequívoca para destacar la fila o selección activa.",
+      "hero": "https://impeccable.style/worlds/cards/brand-identity-canon-saville-catalog-sleeve-hero.webp"
+    },
+    {
+      "id": "challenger-character",
+      "kind": "challenger",
+      "catalogId": "pop-culture-shelf-character-goods-catalog",
+      "label": "Catálogo Pastel Ilustrado",
+      "verdict": "declined",
+      "lineage": "Catálogos de personajes y cuadrículas pastel",
+      "thesis": "Celdas pastel redondeadas con tipografía burbuja y fichas por personaje.",
+      "palette": [
+        "#fef2f2",
+        "#fef9c3",
+        "#334155"
+      ],
+      "materials": [
+        "fondos pastel",
+        "tarjetas redondeadas"
+      ],
+      "viewport": "Cuadrícula de tarjetas ilustradas.",
+      "case": "El tono lúdico infantil choca con una herramienta financiera de reparto de propinas.",
+      "kept": "Alineación uniforme en celdas para las cuatro jornadas estándar.",
+      "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-character-goods-catalog-hero.webp"
+    }
+  ],
+  "reroll": {
+    "registers": [
+      "safer",
+      "bolder"
+    ]
+  },
+  "buildPath": {
+    "value": "code",
+    "toggle": false
+  },
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "Estándar Limpio de Utilidad",
+    "thesis": "Diseño funcional estándar claro (slate y teal) refinado en contraste, tipografía tabular, espaciado de tablas y respuesta táctil móvil.",
+    "palette": [
+      "#f1f5f9",
+      "#ffffff",
+      "#0f172a",
+      "#0f766e"
+    ],
+    "materials": [
+      "superficies limpias",
+      "bordes sutiles",
+      "botón táctil"
+    ],
+    "viewport": "Misma disposición conocida en 2 columnas, mejorando contraste, padding de tablas y microinteracciones.",
+    "risk": "Visualmente indistinguible de una app de gestión convencional.",
+    "html": ".impeccable/mocks/decision/canon.html",
+    "comp": ".impeccable/mocks/decision/canon.png"
+  },
+  "steer": true
+}
