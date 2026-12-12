@@ -93,7 +93,7 @@ class TestTipCalculator(unittest.TestCase):
     def test_requires_at_least_one_person(self) -> None:
         groups = [EmployeeGroupInput("10H", people_count=0, hours_per_person=Decimal("20"), weekly_hours=10)]
         with self.assertRaises(ValidationError):
-            calculate_tips(Decimal("100"), groups, responsable="Yesti")
+            calculate_tips(Decimal("100"), groups, responsable="Juanma")
 
     def test_parse_decimal_formats(self) -> None:
         self.assertEqual(parse_decimal_input("600", "Total"), Decimal("600"))
@@ -126,7 +126,7 @@ class TestTipCalculator(unittest.TestCase):
 
     def test_parse_saved_breakdown_rows_structured_and_legacy(self) -> None:
         legacy = SavedTipRecord(
-            responsable="Yesti",
+            responsable="Juanma",
             total_tip="100.00",
             formatted_total="100,00 €",
             fecha="30/11/2026 16:30",
@@ -175,7 +175,7 @@ class TestTipCalculator(unittest.TestCase):
             base,
             [HourAdjustmentInput(mode="reducir", target_tier="40H", people_count=1, hours=Decimal("80"), label="Baja")],
         )
-        result = calculate_tips(Decimal("100"), resolved, responsable="Yesti")
+        result = calculate_tips(Decimal("100"), resolved, responsable="Juanma")
         self.assertEqual(result.breakdown[0].tip_per_person, Decimal("100.00"))
         self.assertEqual(result.breakdown[1].tip_per_person, Decimal("0.00"))
 

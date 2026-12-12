@@ -84,7 +84,7 @@ class TestTipWebServer(unittest.TestCase):
     def test_state_and_calculate_save_and_preview_with_reduction(self) -> None:
         status, state = self._get_json("/api/state")
         self.assertEqual(status, 200)
-        self.assertEqual(state["responsables"], ["Yesti", "Juanma", "Marianela"])
+        self.assertEqual(state["responsables"], ["Juanma", "Marianela"])
         self.assertEqual(state["default_period_key"], "quincenal")
         self.assertIsNone(state["last_record"])
 
@@ -116,7 +116,7 @@ class TestTipWebServer(unittest.TestCase):
         status, preview = self._post_json(
             "/api/calculate",
             {
-                "responsable": "Yesti",
+                "responsable": "Juanma",
                 "total_tip": "500",
                 "period_key": "quincenal",
                 "save": False,

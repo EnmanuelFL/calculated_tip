@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Encargados y responsables de turno de restaurante (actualmente `Yesti`, `Juanma` y `Marianela`) que gestionan el reparto periódico del bote de propinas entre todo el equipo, tanto desde el móvil/tablet en el propio restaurante como desde el ordenador de oficina.
+Encargados y responsables de turno de restaurante (actualmente `Juanma` y `Marianela`) que gestionan el reparto periódico del bote de propinas entre todo el equipo, tanto desde el móvil/tablet en el propio restaurante como desde el ordenador de oficina.
 
 ## Product Purpose
 
@@ -31,7 +31,7 @@ Herramienta ligera sin registro ni infraestructura externa que unifica una aplic
 - **Jornadas estándar:** `40H`, `30H`, `20H` y `10H` semanales (multiplicadas por el periodo activo); los grupos con `0` personas se excluyen del cálculo.
 - **Ajustes individuales:** Reducción de horas por bajas/ausencias sobre una jornada concreta (incluyendo baja completa de `0 h`) y suma de horas extra.
 - **Precisión:** Cálculos monetarios en `Decimal` (Python) y redondeo a 2 decimales (`Valor / hora` con 2 decimales).
-- **Estado actual vs. expansión futura:** En la versión actual los responsables son 3 nombres fijos (`Yesti`, `Juanma`, `Marianela`) y se conserva únicamente el último reparto guardado; está previsto poder editar los nombres de responsables y guardar un historial de varios repartos en futuras iteraciones.
+- **Estado actual vs. expansión futura:** En la versión actual los responsables son 2 nombres fijos (`Juanma`, `Marianela`) y se conserva únicamente el último reparto guardado; está previsto poder editar los nombres de responsables y guardar un historial de varios repartos en futuras iteraciones.
 
 ## Brand Commitments
 

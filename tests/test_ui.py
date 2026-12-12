@@ -42,7 +42,7 @@ class TestTipCalculatorUI(unittest.TestCase):
 
     def test_calculate_and_persist_reloads_on_next_session(self) -> None:
         app = TipCalculatorApp(self.root, storage=TipStorage(self.storage_path))
-        app.responsable_var.set("Yesti")
+        app.responsable_var.set("Juanma")
         app.set_tip_input("600")
         app._tier_rows[40].people_var.set("7")
         app._tier_rows[30].people_var.set("2")
@@ -63,7 +63,7 @@ class TestTipCalculatorUI(unittest.TestCase):
         root2.withdraw()
         try:
             app2 = TipCalculatorApp(root2, storage=TipStorage(self.storage_path))
-            self.assertEqual(app2.prev_resp_var.get(), "Yesti")
+            self.assertEqual(app2.prev_resp_var.get(), "Juanma")
             self.assertEqual(app2.prev_total_var.get(), "600,00 €")
             self.assertEqual(app2.prev_date_var.get(), "30/11/2026 16:45")
             prev_rows = app2.prev_tree.get_children()

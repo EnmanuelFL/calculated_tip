@@ -23,7 +23,7 @@ class TestTipStorage(unittest.TestCase):
             storage = TipStorage(path)
 
             first = SavedTipRecord(
-                responsable="Yesti",
+                responsable="Juanma",
                 total_tip="400.00",
                 formatted_total="400,00 €",
                 fecha="15/11/2026 22:00",

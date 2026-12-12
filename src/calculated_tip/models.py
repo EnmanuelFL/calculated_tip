@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 
-RESPONSABLES: tuple[str, ...] = ("Yesti", "Juanma", "Marianela")
+RESPONSABLES: tuple[str, ...] = ("Juanma", "Marianela")
 STANDARD_WEEKLY_TIERS: tuple[int, ...] = (40, 30, 20, 10)
 DEFAULT_PERIOD_KEY = "quincenal"
 DATETIME_FORMAT = "%d/%m/%Y %H:%M"

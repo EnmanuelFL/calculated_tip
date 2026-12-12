@@ -219,7 +219,7 @@ def calculate_tips(
     responsable_clean = responsable.strip()
     if responsable_clean not in RESPONSABLES:
         raise ValidationError(
-            "Debes seleccionar un responsable válido (Yesti, Juanma o Marianela)."
+            "Debes seleccionar un responsable válido (Juanma o Marianela)."
         )
 
     if total_tip <= Decimal("0"):

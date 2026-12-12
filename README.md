@@ -10,7 +10,7 @@ Software para calcular y gestionar el reparto proporcional y equitativo de propi
 - **Reparto proporcional por horas trabajadas:** Soporta periodo **Quincenal (15 días / 2 semanas)** por defecto, además de Semanal o Mensual.
 - **Grupos de jornada estándar:** `40H`, `30H`, `20H` y `10H` semanales, ignorando automáticamente los grupos con `0` personas.
 - **Ajustes por bajas, ausencias o extras:** Descuenta horas de una jornada específica por bajas o añade horas extra.
-- **Control por responsable:** Selección obligatoria del responsable (`Yesti`, `Juanma` o `Marianela`) antes de calcular.
+- **Control por responsable:** Selección obligatoria del responsable (`Juanma` o `Marianela`) antes de calcular.
 - **Persistencia del reparto anterior:** Guarda el último reparto realizado (`Responsable`, `Total`, `Fecha` en formato `dd/mm/aaaa HH:MM` y tabla por jornada) compartido entre la versión de escritorio y la vista web.
 - **Doble interfaz responsive:** App de escritorio en Tkinter (adaptable a escritorio, tablet y móvil) + vista Web accesible desde navegador en PC, tablet o teléfono móvil.
 

@@ -1,7 +1,7 @@
 (() => {
   const STORAGE_KEY = "calculated_tip_last_record_v1";
   const DEFAULT_CONFIG = {
-    responsables: ["Yesti", "Juanma", "Marianela"],
+    responsables: ["Juanma", "Marianela"],
     default_period_key: "quincenal",
     tip_placeholder: "Ingresa el total de propina",
     periods: [
@@ -379,7 +379,7 @@
 
   function calculateLocal(payload) {
     if (!DEFAULT_CONFIG.responsables.includes(payload.responsable)) {
-      throw new Error("Debes seleccionar un responsable válido (Yesti, Juanma o Marianela).");
+      throw new Error("Debes seleccionar un responsable válido (Juanma o Marianela).");
     }
 
     const totalTip = parseDecimalJS(payload.total_tip);
